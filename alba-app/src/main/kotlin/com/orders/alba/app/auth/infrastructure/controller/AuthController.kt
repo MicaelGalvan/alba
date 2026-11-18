@@ -4,6 +4,7 @@ import com.orders.alba.app.auth.application.service.AuthService
 import com.orders.alba.app.auth.application.service.GoogleAuthService
 import com.orders.alba.app.auth.application.service.GoogleLoginRequest
 import com.orders.alba.app.auth.infrastructure.config.DevUserDetails
+import org.slf4j.LoggerFactory
 import org.springframework.http.ResponseEntity
 import org.springframework.security.core.Authentication
 import org.springframework.security.core.userdetails.UserDetails
@@ -20,6 +21,7 @@ class AuthController(
     private val authService: AuthService,
     private val googleAuthService: GoogleAuthService
 ) {
+    private val log = LoggerFactory.getLogger(AuthController::class.java)
 
     @GetMapping("/me")
     fun getCurrentUser(authentication: Authentication): ResponseEntity<Map<String, String>> {
@@ -59,7 +61,9 @@ class AuthController(
 
     @PostMapping("/auth/google/token")
     fun exchangeGoogleCode(@RequestBody request: GoogleLoginRequest): ResponseEntity<Map<String, String>> {
+        log.info("Received Google token exchange request for code: {}", request.code.takeLast(10))
         val response = googleAuthService.exchangeCodeForToken(request)
+        log.info("Successfully exchanged Google code for user: {}", response.email)
         return ResponseEntity.ok(mapOf(
             "token" to response.token,
             "email" to response.email,

@@ -1,6 +1,7 @@
 package com.orders.alba.app.auth.infrastructure.config
 
 import com.orders.alba.app.auth.application.service.AuthService
+import org.slf4j.LoggerFactory
 import org.springframework.beans.factory.annotation.Value
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty
 import org.springframework.context.annotation.Bean
@@ -23,9 +24,11 @@ class SecurityConfig(
     @Value("\${alba.frontend.base-url:http://localhost:5173}")
     private val frontendBaseUrl: String
 ) {
+    private val log = LoggerFactory.getLogger(SecurityConfig::class.java)
 
     @Bean
     fun securityFilterChain(http: HttpSecurity): SecurityFilterChain {
+        log.info("Configuring SecurityFilterChain with frontendBaseUrl: $frontendBaseUrl")
         http
             .cors { cors ->
                 cors.configurationSource {
@@ -59,18 +62,7 @@ class SecurityConfig(
                     .requestMatchers("/api/**").authenticated()
                     .anyRequest().authenticated()
             }
-            .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter::class.java)
-            .addFilterBefore(rateLimitFilter, UsernamePasswordAuthenticationFilter::class.java)
-            .logout { logout ->
-                logout.logoutSuccessUrl(frontendBaseUrl)
-            }
-
-        // Si dev-login email está configurado, usar httpBasic para desarrollo.
-        // De lo contrario, usar OAuth2 login (requiere GOOGLE_CLIENT_ID configurado).
-        if (devLoginEmail.isNotBlank() && oauth2ClientId.isBlank()) {
-            http.httpBasic {}
-        } else {
-            http.oauth2Login { oauth ->
+            .oauth2Login { oauth ->
                 oauth
                     .userInfoEndpoint { info ->
                         info.userService(authService)
@@ -78,6 +70,15 @@ class SecurityConfig(
                     .successHandler(oAuth2LoginSuccessHandler)
                     .failureUrl("$frontendBaseUrl/login?error=true")
             }
+            .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter::class.java)
+            .addFilterBefore(rateLimitFilter, UsernamePasswordAuthenticationFilter::class.java)
+            .logout { logout ->
+                logout.logoutSuccessUrl(frontendBaseUrl)
+            }
+
+        // Si dev-login email está configurado, usar httpBasic para desarrollo.
+        if (devLoginEmail.isNotBlank() && oauth2ClientId.isBlank()) {
+            http.httpBasic {}
         }
 
         return http.build()
