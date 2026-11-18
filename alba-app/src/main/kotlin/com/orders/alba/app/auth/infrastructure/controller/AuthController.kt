@@ -1,19 +1,24 @@
 package com.orders.alba.app.auth.infrastructure.controller
 
 import com.orders.alba.app.auth.application.service.AuthService
+import com.orders.alba.app.auth.application.service.GoogleAuthService
+import com.orders.alba.app.auth.application.service.GoogleLoginRequest
 import com.orders.alba.app.auth.infrastructure.config.DevUserDetails
 import org.springframework.http.ResponseEntity
 import org.springframework.security.core.Authentication
 import org.springframework.security.core.userdetails.UserDetails
 import org.springframework.security.oauth2.core.user.OAuth2User
 import org.springframework.web.bind.annotation.GetMapping
+import org.springframework.web.bind.annotation.PostMapping
+import org.springframework.web.bind.annotation.RequestBody
 import org.springframework.web.bind.annotation.RequestMapping
 import org.springframework.web.bind.annotation.RestController
 
 @RestController
 @RequestMapping("/api")
 class AuthController(
-    private val authService: AuthService
+    private val authService: AuthService,
+    private val googleAuthService: GoogleAuthService
 ) {
 
     @GetMapping("/me")
@@ -49,6 +54,16 @@ class AuthController(
             "email" to email,
             "name" to (allowedUser?.name ?: name),
             "picture" to picture
+        ))
+    }
+
+    @PostMapping("/auth/google/token")
+    fun exchangeGoogleCode(@RequestBody request: GoogleLoginRequest): ResponseEntity<Map<String, String>> {
+        val response = googleAuthService.exchangeCodeForToken(request)
+        return ResponseEntity.ok(mapOf(
+            "token" to response.token,
+            "email" to response.email,
+            "name" to response.name
         ))
     }
 }

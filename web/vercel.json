@@ -5,18 +5,6 @@
       "destination": "https://alba-gflb.onrender.com/api/:match*"
     },
     {
-      "source": "/login/:match*",
-      "destination": "https://alba-gflb.onrender.com/login/:match*"
-    },
-    {
-      "source": "/logout",
-      "destination": "https://alba-gflb.onrender.com/logout"
-    },
-    {
-      "source": "/oauth2/:match*",
-      "destination": "https://alba-gflb.onrender.com/oauth2/:match*"
-    },
-    {
       "source": "/:match*",
       "destination": "/index.html"
     }

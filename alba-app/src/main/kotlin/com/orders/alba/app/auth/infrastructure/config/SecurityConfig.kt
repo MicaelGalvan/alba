@@ -54,6 +54,7 @@ class SecurityConfig(
             .authorizeHttpRequests { auth ->
                 auth
                     .requestMatchers("/login", "/login/oauth2/code/*", "/oauth2/authorization/*", "/error", "/actuator/**").permitAll()
+                    .requestMatchers("/api/auth/**").permitAll()
                     .requestMatchers("/api/me").authenticated()
                     .requestMatchers("/api/**").authenticated()
                     .anyRequest().authenticated()
