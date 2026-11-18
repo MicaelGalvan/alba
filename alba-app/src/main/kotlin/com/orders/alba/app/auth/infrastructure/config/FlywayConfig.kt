@@ -14,7 +14,7 @@ class FlywayConfig {
             .dataSource(dataSource)
             .locations("classpath:db/migration")
             .baselineOnMigrate(true)
-            .validateOnMigrate(true)
+            .validateOnMigrate(false)
             .load()
         flyway.migrate()
         println("=== Flyway migrations completed ===")

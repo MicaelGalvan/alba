@@ -2,6 +2,7 @@ package com.orders.alba.app.auth.infrastructure.config
 
 import com.orders.alba.app.auth.infrastructure.entity.AllowedUserJpaEntity
 import com.orders.alba.app.auth.infrastructure.repository.AllowedUserJpaRepository
+import jakarta.persistence.EntityManager
 import org.springframework.boot.ApplicationArguments
 import org.springframework.boot.ApplicationRunner
 import org.springframework.stereotype.Component
@@ -9,7 +10,8 @@ import org.springframework.transaction.annotation.Transactional
 
 @Component
 class AllowedEmailsInitializer(
-    private val jpaRepository: AllowedUserJpaRepository
+    private val jpaRepository: AllowedUserJpaRepository,
+    private val entityManager: EntityManager
 ) : ApplicationRunner {
 
     companion object {
@@ -34,7 +36,8 @@ class AllowedEmailsInitializer(
         for (email in emailList) {
             if (!jpaRepository.existsByEmail(email)) {
                 val name = email.split("@").first().replaceFirstChar { it.uppercase() }
-                jpaRepository.save(AllowedUserJpaEntity(email = email, name = name))
+                val entity = AllowedUserJpaEntity(email = email, name = name)
+                entityManager.persist(entity)
                 println("[$PROP] Added allowed user: $email")
             }
         }

@@ -16,7 +16,7 @@ import java.util.UUID
 class LinkedCalendarJpaEntity(
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)
-    val id: UUID = UUID.randomUUID(),
+    val id: UUID? = null,
 
     @Column(name = "user_id", nullable = false, length = 255)
     val userId: String,
@@ -40,7 +40,7 @@ class LinkedCalendarJpaEntity(
     val createdAt: OffsetDateTime = OffsetDateTime.now()
 ) {
     fun toDomain(): LinkedCalendar = LinkedCalendar(
-        id = LinkedCalendarId(id.toString()),
+        id = LinkedCalendarId(id!!.toString()),
         userId = userId,
         calendarId = calendarId,
         calendarName = calendarName,
