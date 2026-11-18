@@ -5,6 +5,7 @@ import com.orders.alba.app.auth.infrastructure.repository.AllowedUserJpaReposito
 import org.springframework.boot.ApplicationArguments
 import org.springframework.boot.ApplicationRunner
 import org.springframework.stereotype.Component
+import org.springframework.transaction.annotation.Transactional
 
 @Component
 class AllowedEmailsInitializer(
@@ -15,6 +16,7 @@ class AllowedEmailsInitializer(
         const val PROP = "alba.allowed-emails"
     }
 
+    @Transactional
     override fun run(args: ApplicationArguments) {
         val emailsProp = args.nonOptionArgs.joinToString(",")
         val emails = emailsProp.ifBlank {
