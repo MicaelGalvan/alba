@@ -17,7 +17,7 @@ dependencies {
 	implementation("org.jetbrains.kotlin:kotlin-reflect")
 
 	runtimeOnly("org.postgresql:postgresql")
-	runtimeOnly("org.flywaydb:flyway-database-postgresql")
+	implementation("org.flywaydb:flyway-database-postgresql")
 
 	implementation("com.google.apis:google-api-services-calendar:v3-rev20220715-2.0.0")
 	implementation("com.google.oauth-client:google-oauth-client-jetty:1.34.1")

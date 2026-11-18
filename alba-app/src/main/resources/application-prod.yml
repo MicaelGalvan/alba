@@ -5,8 +5,8 @@ server:
 
 spring:
   datasource:
-    # Neon PostgreSQL (serverless)
-    url: ${DB_URL:jdbc:postgresql://localhost:5432/alba}
+    # Neon PostgreSQL (serverless) - use direct connection (not pooled) for Flyway compatibility
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/alba?sslmode=require}
     username: ${DB_USERNAME:alba}
     password: ${DB_PASSWORD:}
     driver-class-name: org.postgresql.Driver
@@ -28,7 +28,7 @@ spring:
         dialect: org.hibernate.dialect.PostgreSQLDialect
 
   flyway:
-    enabled: true
+    enabled: false
     locations: classpath:db/migration
     baseline-on-migrate: true
     validate-on-migrate: true

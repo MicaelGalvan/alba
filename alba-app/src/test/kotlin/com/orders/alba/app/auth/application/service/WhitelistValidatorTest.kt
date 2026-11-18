@@ -20,25 +20,31 @@ class WhitelistValidatorTest {
 
     @Test
     fun `isAllowed should return true when user is in whitelist`() {
+        every { allowedUserRepository.count() } returns 1L
         every { allowedUserRepository.existsByEmail("admin@alba.com") } returns true
 
         assertTrue(validator.isAllowed("admin@alba.com"))
+        verify { allowedUserRepository.count() }
         verify { allowedUserRepository.existsByEmail("admin@alba.com") }
     }
 
     @Test
     fun `isAllowed should return false when user is not in whitelist`() {
+        every { allowedUserRepository.count() } returns 1L
         every { allowedUserRepository.existsByEmail("unknown@alba.com") } returns false
 
         assertFalse(validator.isAllowed("unknown@alba.com"))
+        verify { allowedUserRepository.count() }
         verify { allowedUserRepository.existsByEmail("unknown@alba.com") }
     }
 
     @Test
     fun `isAllowed should normalize email to lowercase`() {
+        every { allowedUserRepository.count() } returns 1L
         every { allowedUserRepository.existsByEmail("admin@alba.com") } returns true
 
         assertTrue(validator.isAllowed("ADMIN@ALBA.COM"))
+        verify { allowedUserRepository.count() }
         verify { allowedUserRepository.existsByEmail("admin@alba.com") }
     }
 }

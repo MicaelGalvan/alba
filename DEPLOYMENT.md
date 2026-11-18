@@ -77,9 +77,15 @@ En la sección **Environment**, agrega estas variables:
 | Variable | Valor | Descripción |
 |----------|-------|-------------|
 | `SPRING_PROFILES_ACTIVE` | `prod` | Activa el perfil de producción |
-| `DB_URL` | `jdbc:postgresql://...` | URL JDBC de Neon |
+| `DB_URL` | `jdbc:postgresql://<host>:5432/<database>?sslmode=require` | URL JDBC de Neon (conexión directa, NO pooled) |
 | `DB_USERNAME` | Tu usuario de Neon | Usuario de la base de datos |
 | `DB_PASSWORD` | Tu contraseña de Neon | Contraseña de la base de datos |
+
+**Importante para Neon:**
+- Usa la conexión **directa** (sin `-pooler` en el host), no la conexión pooled. La conexión pooled usa PgBouncer en modo transaction, que no es compatible con Flyway.
+- Asegúrate de incluir `?sslmode=require` al final de la URL.
+- Ejemplo de URL correcta: `jdbc:postgresql://ep-dark-valley-123456.us-east-1.aws.neon.tech:5432/neondb?sslmode=require`
+
 | `GOOGLE_CLIENT_ID` | Tu client ID | De Google Cloud Console |
 | `GOOGLE_CLIENT_SECRET` | Tu client secret | De Google Cloud Console |
 | `GOOGLE_REDIRECT_URI` | `https://alba-gflb.onrender.com/login/oauth2/code/google` | URL de callback OAuth |
