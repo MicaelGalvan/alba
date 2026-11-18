@@ -3,10 +3,11 @@ package com.orders.alba.app.auth.application.service
 import com.orders.alba.app.auth.domain.AllowedUserRepository
 import com.orders.alba.app.auth.infrastructure.config.JwtTokenProvider
 import org.springframework.beans.factory.annotation.Value
-import org.springframework.http.MediaType
+import org.springframework.http.HttpHeaders
+import org.springframework.http.HttpHeaders.AUTHORIZATION
+import org.springframework.http.MediaType.APPLICATION_FORM_URLENCODED_VALUE
 import org.springframework.stereotype.Service
-import org.springframework.web.reactive.function.client.WebClient
-import org.springframework.web.util.UriBuilder
+import org.springframework.web.util.UriComponentsBuilder
 import java.net.URI
 
 data class GoogleTokenResponse(
@@ -53,10 +54,12 @@ class GoogleAuthService(
     private val frontendBaseUrl: String
 ) {
 
-    private val webClient = WebClient.builder().build()
+    private val httpClient = java.net.http.HttpClient.newBuilder()
+        .followRedirects(java.net.http.HttpClient.Redirect.NEVER)
+        .build()
 
     fun getAuthorizationUrl(redirectUri: String, codeChallenge: String): String {
-        return UriBuilder.fromUri("https://accounts.google.com/o/oauth2/v2/auth")
+        return UriComponentsBuilder.fromUriString("https://accounts.google.com/o/oauth2/v2/auth")
             .queryParam("client_id", clientId)
             .queryParam("redirect_uri", redirectUri)
             .queryParam("response_type", "code")
@@ -64,51 +67,73 @@ class GoogleAuthService(
             .queryParam("code_challenge", codeChallenge)
             .queryParam("code_challenge_method", "S256")
             .build()
-            .toString()
+            .toUriString()
     }
 
     fun exchangeCodeForToken(request: GoogleLoginRequest): GoogleLoginResponse {
         // Exchange authorization code for access token
-        val tokenResponse = webClient.post()
+        val tokenBody = "code=${request.code}" +
+            "&redirect_uri=${getRedirectUri()}" +
+            "&client_id=$clientId" +
+            "&client_secret=$clientSecret" +
+            "&grant_type=authorization_code" +
+            "&code_verifier=${request.codeVerifier}"
+
+        val tokenReq = java.net.http.HttpRequest.newBuilder()
             .uri(URI.create(tokenUri))
-            .contentType(MediaType.APPLICATION_FORM_URLENCODED)
-            .bodyValue(
-                "code=${request.code}" +
-                "&redirect_uri=${getRedirectUri()}" +
-                "&client_id=$clientId" +
-                "&client_secret=$clientSecret" +
-                "&grant_type=authorization_code" +
-                "&code_verifier=${request.codeVerifier}"
-            )
-            .retrieve()
-            .bodyToMono(GoogleTokenResponse::class.java)
-            .block()
-            ?: throw RuntimeException("Failed to exchange code for token")
+            .header("Content-Type", APPLICATION_FORM_URLENCODED_VALUE)
+            .POST(java.net.http.HttpRequest.BodyPublishers.ofString(tokenBody))
+            .build()
+
+        val tokenRes = httpClient.send(tokenReq, java.net.http.HttpResponse.BodyHandlers.ofString())
+        val tokenJson = tokenRes.body()
+        if (tokenRes.statusCode() != 200) {
+            throw RuntimeException("Failed to exchange code for token: HTTP ${tokenRes.statusCode()} - $tokenJson")
+        }
+
+        // Parse access_token from JSON response
+        val accessToken = extractJsonField(tokenJson, "access_token")
+            ?: throw RuntimeException("No access_token in Google token response")
 
         // Get user info from Google
-        val userInfo = webClient.get()
+        val userInfoReq = java.net.http.HttpRequest.newBuilder()
             .uri(URI.create(userInfoUri))
-            .header("Authorization", "Bearer ${tokenResponse.access_token}")
-            .retrieve()
-            .bodyToMono(GoogleUserInfo::class.java)
-            .block()
-            ?: throw RuntimeException("Failed to get user info")
+            .header(AUTHORIZATION, "Bearer $accessToken")
+            .GET()
+            .build()
+
+        val userInfoRes = httpClient.send(userInfoReq, java.net.http.HttpResponse.BodyHandlers.ofString())
+        val userInfoJson = userInfoRes.body()
+        if (userInfoRes.statusCode() != 200) {
+            throw RuntimeException("Failed to get user info: HTTP ${userInfoRes.statusCode()}")
+        }
+
+        val email = extractJsonField(userInfoJson, "email")
+            ?: throw RuntimeException("No email in Google user info")
+        val name = extractJsonField(userInfoJson, "name") ?: email
 
         // Validate user is allowed
-        val normalizedEmail = userInfo.email.lowercase()
+        val normalizedEmail = email.lowercase()
         if (!whitelistValidator.isAllowed(normalizedEmail)) {
             throw RuntimeException("User $normalizedEmail is not allowed to access this application")
         }
 
         // Create JWT token
-        val name = allowedUserRepository.findByEmail(normalizedEmail)?.name ?: userInfo.name
-        val jwtToken = jwtTokenProvider.createToken(userInfo.email, name)
+        val userName = allowedUserRepository.findByEmail(normalizedEmail)?.name ?: name
+        val jwtToken = jwtTokenProvider.createToken(email, userName)
 
         return GoogleLoginResponse(
             token = jwtToken,
-            email = userInfo.email,
-            name = name
+            email = email,
+            name = userName
         )
+    }
+
+    private fun extractJsonField(json: String, field: String): String? {
+        // Simple JSON field extraction for "key": "value" pattern
+        val regex = "\"$field\"\\s*:\\s*\"([^\"]*)\"".toRegex()
+        val match = regex.find(json)
+        return match?.groups?.get(1)?.value
     }
 
     private fun getRedirectUri(): String {
