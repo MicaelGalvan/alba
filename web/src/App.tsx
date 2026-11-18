@@ -5,7 +5,8 @@ import { CalendarView } from './components/CalendarView'
 import { Settings } from './pages/Settings'
 import { Clients } from './pages/Clients'
 import { ClientSummary } from './pages/ClientSummary'
-import { Calendar, Package, Settings as SettingsIcon, Users, TrendingUp } from 'lucide-react'
+import { useAuth } from './contexts/AuthContext'
+import { Calendar, Package, Settings as SettingsIcon, Users, TrendingUp, LogIn, LogOut } from 'lucide-react'
 import { colors } from './lib/colors'
 
 function CalendarPage() {
@@ -19,6 +20,7 @@ function CalendarPage() {
 
 function Navbar() {
   const location = useLocation()
+  const { user, isLoading, login, logout } = useAuth()
   const allLinks = [
     { to: '/orders', label: 'Pedidos', icon: Package },
     { to: '/calendar', label: 'Calendario', icon: Calendar },
@@ -40,7 +42,7 @@ function Navbar() {
               <img src="/logo.png" alt="Alba Sin Gluten" className="h-10 w-10 sm:h-12 sm:w-12" />
             </Link>
             {/* Desktop links */}
-            <div className="hidden sm:flex gap-1">
+            <div className="hidden sm:flex items-center gap-1">
               {allLinks.map(({ to, label, icon: Icon }) => {
                 const isActive = location.pathname === to || location.pathname.startsWith(to) || (to === firstRoute && location.pathname === '')
                 return (
@@ -58,6 +60,39 @@ function Navbar() {
                   </Link>
                 )
               })}
+              {/* Auth button */}
+              {isLoading ? (
+                <div className="px-3 py-2 text-sm text-muted-foreground">Cargando...</div>
+              ) : user ? (
+                <button
+                  onClick={logout}
+                  className="flex items-center gap-2 px-3 py-2 rounded-md text-sm font-medium text-muted-foreground hover:text-foreground hover:bg-secondary/50 transition-colors"
+                >
+                  <LogOut className="h-4 w-4" />
+                  <span className="truncate max-w-[120px]">{user.name}</span>
+                </button>
+              ) : (
+                <button
+                  onClick={login}
+                  className="flex items-center gap-2 px-3 py-2 rounded-md text-sm font-medium text-white transition-colors"
+                  style={{ backgroundColor: colors.primary.DEFAULT }}
+                >
+                  <LogIn className="h-4 w-4" />
+                  Iniciar sesión
+                </button>
+              )}
+            </div>
+            {/* Mobile auth button */}
+            <div className="sm:hidden">
+              {isLoading ? null : user ? (
+                <button onClick={logout} className="p-2">
+                  <LogOut className="h-5 w-5" style={{ color: colors.primary.DEFAULT }} />
+                </button>
+              ) : (
+                <button onClick={login} className="p-2">
+                  <LogIn className="h-5 w-5" style={{ color: colors.primary.DEFAULT }} />
+                </button>
+              )}
             </div>
           </div>
         </div>
@@ -90,6 +125,16 @@ function Navbar() {
 }
 
 function App() {
+  const { isLoading } = useAuth()
+
+  if (isLoading) {
+    return (
+      <div className="flex items-center justify-center min-h-screen">
+        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary" />
+      </div>
+    )
+  }
+
   return (
     <div className="min-h-screen bg-background">
       <Navbar />

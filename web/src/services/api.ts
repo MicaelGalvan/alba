@@ -20,7 +20,12 @@ const api = axios.create({
 api.interceptors.response.use(
   response => response,
   error => {
-    if (error.response?.status === 401) {
+    // If the response is HTML (not JSON), it means we got redirected to login page
+    if (error.response?.data && typeof error.response?.data === 'string' && error.response.data.includes('<!DOCTYPE')) {
+      // Not authenticated - redirect to login
+      window.location.href = '/login'
+      return Promise.reject(new Error('Not authenticated'))
+    } else if (error.response?.status === 401) {
       // Redirect to login on unauthorized
       window.location.href = '/login'
     } else if (error.response?.status === 403) {

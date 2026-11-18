@@ -50,6 +50,8 @@ spring:
             user-name-attribute: sub
 
 alba:
+  frontend:
+    base-url: ${ALBA_FRONTEND_BASE_URL:https://alba-ten.vercel.app}
   allowed-emails: ${ALBA_ALLOWED_EMAILS:}
   dev-login:
     email: ${ALBA_DEV_LOGIN_EMAIL:}
