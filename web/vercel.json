@@ -1,0 +1,16 @@
+{
+  "rewrites": [
+    {
+      "source": "/api/:match*",
+      "destination": "https://alba-backend.onrender.com/api/:match*"
+    },
+    {
+      "source": "/login/:match*",
+      "destination": "https://alba-backend.onrender.com/login/:match*"
+    },
+    {
+      "source": "/:match*",
+      "destination": "/index.html"
+    }
+  ]
+}

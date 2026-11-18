@@ -34,3 +34,17 @@ kotlin {
 		freeCompilerArgs.addAll("-Xjsr305=strict", "-Xannotation-default-target=param-property")
 	}
 }
+
+// Optimización para Render (512MB RAM)
+tasks.withType<Jar> {
+	// Excluir archivos innecesarios del JAR
+	exclude("META-INF/*.SF", "META-INF/*.DSA", "META-INF/*.RSA")
+}
+
+tasks.withType<org.springframework.boot.gradle.tasks.bundling.BootJar> {
+	// Optimizar el JAR de Spring Boot para memoria reducida
+	launchScript()
+	
+	// Excluir recursos innecesarios
+	exclude("META-INF/*.SF", "META-INF/*.DSA", "META-INF/*.RSA")
+}

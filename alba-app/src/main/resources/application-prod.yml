@@ -1,0 +1,67 @@
+# Perfil de producción para Render + Neon
+
+server:
+  port: ${PORT:8080}
+
+spring:
+  datasource:
+    # Neon PostgreSQL (serverless)
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/alba}
+    username: ${DB_USERNAME:alba}
+    password: ${DB_PASSWORD:}
+    driver-class-name: org.postgresql.Driver
+    # Configuración de pool para Neon (conexiones serverless)
+    hikari:
+      maximum-pool-size: 5
+      minimum-idle: 1
+      connection-timeout: 10000
+      idle-timeout: 30000
+      max-lifetime: 600000
+
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    open-in-view: false
+    properties:
+      hibernate:
+        format_sql: false
+        dialect: org.hibernate.dialect.PostgreSQLDialect
+
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+    baseline-on-migrate: true
+
+  security:
+    oauth2:
+      client:
+        registration:
+          google:
+            client-id: ${GOOGLE_CLIENT_ID:}
+            client-secret: ${GOOGLE_CLIENT_SECRET:}
+            redirect-uri: ${GOOGLE_REDIRECT_URI:https://tu-app.onrender.com/login/oauth2/code/google}
+            scope: openid, email, profile
+        provider:
+          google:
+            authorization-uri: https://accounts.google.com/o/oauth2/v2/auth
+            token-uri: https://oauth2.googleapis.com/token
+            user-info-uri: https://openidconnect.googleapis.com/v1/userinfo
+            user-name-attribute: sub
+
+alba:
+  allowed-emails: ${ALBA_ALLOWED_EMAILS:}
+  dev-login:
+    email: ${ALBA_DEV_LOGIN_EMAIL:}
+  encryption:
+    key: ${ALBA_ENCRYPTION_KEY:}
+  google-calendar:
+    client-id: ${GOOGLE_CALENDAR_CLIENT_ID:}
+    client-secret: ${GOOGLE_CALENDAR_CLIENT_SECRET:}
+    redirect-uri: ${GOOGLE_CALENDAR_REDIRECT_URI:https://tu-app.onrender.com/api/calendars/callback}
+
+logging:
+  level:
+    com.orders.alba: WARN
+    org.springframework.security: ERROR
+    org.hibernate.SQL: ERROR
+    org.hibernate.type.descriptor.sql.BasicBinder: ERROR
