@@ -179,12 +179,13 @@ class OrderServiceTest {
         val filter = OrderFilter(
             status = OrderStatus.PENDING
         )
-        every { orderRepository.findByFilters(filter) } returns emptyList()
+        val emptyPage: org.springframework.data.domain.Page<com.orders.alba.app.orders.domain.Order> = org.springframework.data.domain.Page.empty()
+        every { orderRepository.findByFiltersPaginated(any(), any()) } returns emptyPage
 
         val result = orderService.list(status = OrderStatus.PENDING)
 
-        assertTrue(result.isEmpty())
-        verify { orderRepository.findByFilters(any()) }
+        assertTrue(result.content.isEmpty())
+        verify { orderRepository.findByFiltersPaginated(any(), any()) }
     }
 
     @Test

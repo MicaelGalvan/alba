@@ -7,7 +7,7 @@ import { Link } from 'react-router-dom'
 import { Card, CardContent, CardHeader, CardTitle } from '../components/ui/card'
 import { OrderCard } from '../components/OrderCard'
 import { QuickOrderForm } from '../components/QuickOrderForm'
-import { Plus, Filter, X } from 'lucide-react'
+import { Plus, Filter, X, ChevronLeft, ChevronRight } from 'lucide-react'
 import { colors } from '../lib/colors'
 
 const STATUS_OPTIONS = [
@@ -19,8 +19,12 @@ const STATUS_OPTIONS = [
   { value: 'CANCELLED', label: 'Cancelado' },
 ]
 
+const PAGE_SIZE = 20
+
 export function Dashboard() {
   const [orders, setOrders] = useState<Order[]>([])
+  const [totalCount, setTotalCount] = useState(0)
+  const [currentPage, setCurrentPage] = useState(0)
   const [loading, setLoading] = useState(true)
   const [activeTab, setActiveTab] = useState('today')
   const [summary, setSummary] = useState<OrderSummary | null>(null)
@@ -30,7 +34,21 @@ export function Dashboard() {
   const [showFilters, setShowFilters] = useState(false)
   const refreshCounter = useRef(0)
 
+  // Refs para acceder a valores actuales sin causar re-renders
+  const activeTabRef = useRef(activeTab)
+  const statusFilterRef = useRef(statusFilter)
+  const dateFromRef = useRef(dateFrom)
+  const dateToRef = useRef(dateTo)
+  const currentPageRef = useRef(currentPage)
+
+  activeTabRef.current = activeTab
+  statusFilterRef.current = statusFilter
+  dateFromRef.current = dateFrom
+  dateToRef.current = dateTo
+  currentPageRef.current = currentPage
+
   const hasFilters = statusFilter || dateFrom || dateTo
+  const totalPages = Math.ceil(totalCount / PAGE_SIZE)
 
   const clearFilters = useCallback(() => {
     setStatusFilter('')
@@ -38,8 +56,10 @@ export function Dashboard() {
     setDateTo('')
   }, [])
 
-  const refreshAll = useCallback(async (tab?: string) => {
-    const targetTab = tab ?? activeTab
+  // Función de refresh estable que usa refs para acceder a valores actuales
+  const refreshAll = useCallback(async (tab?: string, page?: number) => {
+    const targetTab = tab ?? activeTabRef.current
+    const targetPage = page ?? currentPageRef.current
     refreshCounter.current += 1
     const counter = refreshCounter.current
 
@@ -49,35 +69,65 @@ export function Dashboard() {
     else if (targetTab === 'nextDays') params.nextDays = 'true'
 
     // Apply status and date filters
-    if (statusFilter) params.status = statusFilter
-    if (dateFrom) params.from = dateFrom
-    if (dateTo) params.to = dateTo
+    if (statusFilterRef.current) params.status = statusFilterRef.current
+    if (dateFromRef.current) params.from = dateFromRef.current
+    if (dateToRef.current) params.to = dateToRef.current
+
+    // Pagination
+    params.page = String(targetPage)
+    params.size = String(PAGE_SIZE)
 
     try {
+      const summaryParams: Record<string, string> = {}
+      if (params.today) summaryParams.today = params.today
+      if (params.tomorrow) summaryParams.tomorrow = params.tomorrow
+      if (params.nextDays) summaryParams.nextDays = params.nextDays
+      if (params.from) summaryParams.from = params.from
+      if (params.to) summaryParams.to = params.to
+
       const [ordersData, summaryData] = await Promise.all([
         getOrders(Object.keys(params).length > 0 ? params : undefined),
-        getOrderSummary(),
+        getOrderSummary(Object.keys(summaryParams).length > 0 ? summaryParams : undefined),
       ])
+      console.log('Dashboard data loaded:', {
+        tab: targetTab,
+        ordersCount: ordersData.content?.length ?? 0,
+        ordersTotal: ordersData.totalCount ?? 0,
+        summary: summaryData,
+        summaryParams,
+      })
       if (refreshCounter.current === counter) {
-        setOrders(ordersData)
+        setOrders(ordersData.content ?? [])
+        setTotalCount(ordersData.totalCount ?? 0)
         setSummary(summaryData)
         setLoading(false)
       }
-    } catch {
+    } catch (err) {
+      console.error('Error loading orders:', err)
       if (refreshCounter.current === counter) {
+        setOrders([])
+        setTotalCount(0)
+        setSummary(null)
         setLoading(false)
       }
     }
-  }, [activeTab, statusFilter, dateFrom, dateTo])
-
-  useEffect(() => {
-    setLoading(true)
-    refreshAll(activeTab)
-  }, [activeTab, refreshAll])
+  }, [])
 
   const handleQuickOrderCreated = useCallback(() => {
-    refreshAll()
+    setCurrentPage(0)
+    refreshAll(activeTabRef.current, 0)
   }, [refreshAll])
+
+  // Reset to page 0 when tab or filters change
+  useEffect(() => {
+    setCurrentPage(0)
+  }, [activeTab, statusFilter, dateFrom, dateTo])
+
+  // Refresh when page, tab, or filters change
+  useEffect(() => {
+    setLoading(true)
+    refreshAll(activeTab, currentPage)
+  }, [currentPage, activeTab, statusFilter, dateFrom, dateTo, refreshAll])
 
   return (
     <div className="space-y-4">
@@ -125,7 +175,15 @@ export function Dashboard() {
       )}
 
       {/* Metrics — grid on all sizes */}
-      <div className="grid gap-3 sm:grid-cols-3">
+      <div className="grid gap-3 sm:grid-cols-4">
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+            <CardTitle className="text-sm font-medium">Total</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-bold">{summary?.totalCount ?? 0}</div>
+          </CardContent>
+        </Card>
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle className="text-sm font-medium">Pendientes</CardTitle>
@@ -196,26 +254,29 @@ export function Dashboard() {
         </TabsList>
 
         <TabsContent value="today">
-          <OrderList orders={orders} loading={loading} onRefresh={() => refreshAll('today')} />
+          <OrderList orders={orders} loading={loading} pendingCount={summary?.pendingCount} onRefresh={(page?: number) => refreshAll('today', page)} currentPage={currentPage} totalPages={totalPages} />
         </TabsContent>
         <TabsContent value="tomorrow">
-          <OrderList orders={orders} loading={loading} onRefresh={() => refreshAll('tomorrow')} />
+          <OrderList orders={orders} loading={loading} pendingCount={summary?.pendingCount} onRefresh={(page?: number) => refreshAll('tomorrow', page)} currentPage={currentPage} totalPages={totalPages} />
         </TabsContent>
         <TabsContent value="nextDays">
-          <OrderList orders={orders} loading={loading} onRefresh={() => refreshAll('nextDays')} />
+          <OrderList orders={orders} loading={loading} pendingCount={summary?.pendingCount} onRefresh={(page?: number) => refreshAll('nextDays', page)} currentPage={currentPage} totalPages={totalPages} />
         </TabsContent>
         <TabsContent value="all">
-          <OrderList orders={orders} loading={loading} onRefresh={() => refreshAll('all')} />
+          <OrderList orders={orders} loading={loading} pendingCount={summary?.pendingCount} onRefresh={(page?: number) => refreshAll('all', page)} currentPage={currentPage} totalPages={totalPages} />
         </TabsContent>
       </Tabs>
     </div>
   )
 }
 
-function OrderList({ orders, loading, onRefresh }: {
+function OrderList({ orders, loading, pendingCount, onRefresh, currentPage, totalPages }: {
   orders: Order[]
   loading: boolean
-  onRefresh: () => void
+  pendingCount: number | undefined
+  onRefresh: (page?: number) => void
+  currentPage: number
+  totalPages: number
 }) {
   if (loading) {
     return (
@@ -227,17 +288,49 @@ function OrderList({ orders, loading, onRefresh }: {
 
   if (orders.length === 0) {
     return (
-      <div className="text-center py-12 text-muted-foreground">
-        No hay pedidos para este período
+      <div className="text-center py-12 text-muted-foreground space-y-1">
+        <div>No hay pedidos para este período</div>
+        {(pendingCount ?? 0) > 0 && (
+          <div className="text-sm">Tenés {pendingCount} pedido(s) pendiente(s) en otros períodos</div>
+        )}
       </div>
     )
   }
 
   return (
-    <div className="grid gap-3 sm:gap-4">
-      {orders.map(order => (
-        <OrderCard key={order.id} order={order} onRefresh={onRefresh} />
-      ))}
+    <div>
+      <div className="grid gap-3 sm:gap-4">
+        {orders.map(order => (
+          <OrderCard key={order.id} order={order} onRefresh={onRefresh} />
+        ))}
+      </div>
+      {totalPages > 1 && (
+        <div className="flex items-center justify-center gap-2 mt-4">
+          <Button
+            variant="outline"
+            size="sm"
+            disabled={currentPage === 0}
+            onClick={() => onRefresh(currentPage - 1)}
+            className="gap-1"
+          >
+            <ChevronLeft className="h-4 w-4" />
+            <span>Anterior</span>
+          </Button>
+          <span className="text-sm text-muted-foreground">
+            {currentPage + 1} / {totalPages}
+          </span>
+          <Button
+            variant="outline"
+            size="sm"
+            disabled={currentPage >= totalPages - 1}
+            onClick={() => onRefresh(currentPage + 1)}
+            className="gap-1"
+          >
+            <span>Siguiente</span>
+            <ChevronRight className="h-4 w-4" />
+          </Button>
+        </div>
+      )}
     </div>
   )
 }

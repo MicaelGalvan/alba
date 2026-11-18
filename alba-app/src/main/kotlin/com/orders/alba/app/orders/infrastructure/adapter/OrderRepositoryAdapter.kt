@@ -6,6 +6,9 @@ import com.orders.alba.app.orders.domain.OrderId
 import com.orders.alba.app.orders.domain.OrderRepository
 import com.orders.alba.app.orders.infrastructure.entity.OrderJpaEntity
 import com.orders.alba.app.orders.infrastructure.repository.OrderJpaRepository
+import org.springframework.data.domain.Page
+import org.springframework.data.domain.PageImpl
+import org.springframework.data.domain.Pageable
 import org.springframework.stereotype.Component
 import java.time.OffsetDateTime
 import java.util.UUID
@@ -32,8 +35,26 @@ class OrderRepositoryAdapter(
             to = filter.to,
             status = filter.status,
             paymentStatus = filter.paymentStatus,
-            queryPattern = queryPattern
-        ).map { it.toDomain() }
+            queryPattern = queryPattern,
+            pageable = Pageable.ofSize(Int.MAX_VALUE)
+        ).content.map { it.toDomain() }
+    }
+
+    override fun findByFiltersPaginated(filter: OrderFilter, pageable: Pageable): Page<Order> {
+        val queryPattern = filter.query?.let { "%${it.lowercase()}%" }
+        val page = jpaRepository.findByFilters(
+            from = filter.from,
+            to = filter.to,
+            status = filter.status,
+            paymentStatus = filter.paymentStatus,
+            queryPattern = queryPattern,
+            pageable = pageable
+        )
+        return PageImpl(
+            page.content.map { it.toDomain() },
+            pageable,
+            page.totalElements
+        )
     }
 
     override fun findByDateRange(from: OffsetDateTime, to: OffsetDateTime): List<Order> {
@@ -42,8 +63,9 @@ class OrderRepositoryAdapter(
             to = to,
             status = null,
             paymentStatus = null,
-            queryPattern = null
-        ).map { it.toDomain() }
+            queryPattern = null,
+            pageable = Pageable.ofSize(Int.MAX_VALUE)
+        ).content.map { it.toDomain() }
     }
 
     override fun save(order: Order): Order {
@@ -66,6 +88,11 @@ class OrderRepositoryAdapter(
         )
         val saved = jpaRepository.save(entity)
         return saved.toDomain()
+    }
+
+    override fun findByCustomerId(customerId: String): List<Order> {
+        return jpaRepository.findByCustomerId(UUID.fromString(customerId))
+            .map { it.toDomain() }
     }
 
     override fun deleteById(id: OrderId): Boolean {

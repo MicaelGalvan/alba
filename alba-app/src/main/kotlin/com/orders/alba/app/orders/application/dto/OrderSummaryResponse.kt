@@ -6,6 +6,7 @@ data class OrderSummaryResponse(
     val pendingCount: Int,
     val totalBilled: BigDecimal,
     val pendingBalance: BigDecimal,
+    val totalCount: Int,
     val period: PeriodInfo
 ) {
     data class PeriodInfo(

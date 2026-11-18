@@ -75,11 +75,16 @@ export function OrderCard({ order, onRefresh }: OrderCardProps) {
       </CardHeader>
       <CardContent>
         <div className="flex flex-col gap-3">
-          <div className="text-sm text-muted-foreground">
-            {dateStr} a las {timeStr}
+          <div className="flex items-center gap-3 text-sm">
+            <span className="text-muted-foreground">
+              {dateStr} a las {timeStr}
+            </span>
+            <span className="font-bold" style={{ color: colors.primary.text }}>
+              ${order.totalAmount.toLocaleString('es-AR', { minimumFractionDigits: 2 })}
+            </span>
             {order.balanceAmount > 0 && (
-              <span className="ml-2 font-medium" style={{ color: colors.ui.destructive }}>
-                Resta ${order.balanceAmount.toLocaleString('es-AR', { minimumFractionDigits: 2 })}
+              <span className="font-medium" style={{ color: colors.ui.destructive }}>
+                (Resta ${order.balanceAmount.toLocaleString('es-AR', { minimumFractionDigits: 2 })})
               </span>
             )}
           </div>

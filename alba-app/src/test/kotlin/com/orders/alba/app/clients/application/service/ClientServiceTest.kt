@@ -2,6 +2,7 @@ package com.orders.alba.app.clients.application.service
 
 import com.orders.alba.app.clients.application.dto.*
 import com.orders.alba.app.clients.domain.*
+import com.orders.alba.app.orders.domain.OrderRepository
 import com.orders.alba.core.exception.BusinessException
 import io.mockk.*
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -13,11 +14,12 @@ import java.time.OffsetDateTime
 class ClientServiceTest {
 
     private val clientRepository: ClientRepository = mockk()
+    private val orderRepository: OrderRepository = mockk()
     private lateinit var clientService: ClientService
 
     @BeforeEach
     fun setup() {
-        clientService = ClientService(clientRepository)
+        clientService = ClientService(clientRepository, orderRepository)
         clearAllMocks()
     }
 

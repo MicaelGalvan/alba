@@ -1,5 +1,5 @@
 import axios from 'axios'
-import type { Order, OrderSummary, OrderCalendarEvent, ClientSuggestion } from '../types/order'
+import type { Order, OrderSummary, OrderCalendarEvent, ClientSuggestion, PaginatedOrders, ClientPurchaseHistory, ClientSummary } from '../types/order'
 
 export interface LinkedCalendar {
   id: string
@@ -18,7 +18,7 @@ const api = axios.create({
 
 // Orders
 export const getOrders = (params?: Record<string, string>) =>
-  api.get<Order[]>('/orders', { params }).then(r => r.data)
+  api.get<PaginatedOrders>('/orders', { params }).then(r => r.data)
 
 export const getOrderSummary = (params?: Record<string, string>) =>
   api.get<OrderSummary>('/orders/summary', { params }).then(r => r.data)
@@ -64,5 +64,23 @@ export const unlinkCalendar = (id: string) =>
 // Clients
 export const searchClients = (query: string) =>
   api.get<ClientSuggestion[]>('/clients', { params: { q: query } }).then(r => r.data)
+
+export const getClients = () =>
+  api.get<ClientSuggestion[]>('/clients').then(r => r.data)
+
+export const createClient = (data: { name: string; phone?: string; defaultAddress?: string }) =>
+  api.post<ClientSuggestion>('/clients', data).then(r => r.data)
+
+export const updateClient = (id: string, data: { name: string; phone?: string; defaultAddress?: string }) =>
+  api.put<ClientSuggestion>(`/clients/${id}`, data).then(r => r.data)
+
+export const deleteClient = (id: string) =>
+  api.delete(`/clients/${id}`)
+
+export const getClientPurchaseHistory = (clientId: string) =>
+  api.get<ClientPurchaseHistory>(`/clients/${clientId}/purchase-history`).then(r => r.data)
+
+export const getClientSummary = () =>
+  api.get<ClientSummary[]>('/clients/summary').then(r => r.data)
 
 export default api

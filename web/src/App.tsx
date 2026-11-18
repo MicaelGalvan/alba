@@ -3,7 +3,9 @@ import { Dashboard } from './pages/Dashboard'
 import OrderForm from './pages/OrderForm'
 import { CalendarView } from './components/CalendarView'
 import { Settings } from './pages/Settings'
-import { Calendar, Package, LayoutDashboard, Settings as SettingsIcon } from 'lucide-react'
+import { Clients } from './pages/Clients'
+import { ClientSummary } from './pages/ClientSummary'
+import { Calendar, Package, LayoutDashboard, Settings as SettingsIcon, Users, TrendingUp } from 'lucide-react'
 import { colors } from './lib/colors'
 
 function CalendarPage() {
@@ -17,12 +19,16 @@ function CalendarPage() {
 
 function Navbar() {
   const location = useLocation()
-  const links = [
+  const allLinks = [
     { to: '/', label: 'Inicio', icon: LayoutDashboard },
     { to: '/calendar', label: 'Calendario', icon: Calendar },
     { to: '/orders', label: 'Pedidos', icon: Package },
+    { to: '/clients', label: 'Clientes', icon: Users },
+    { to: '/clients/ranking', label: 'Ranking', icon: TrendingUp },
     { to: '/settings', label: 'Config', icon: SettingsIcon },
   ]
+  // Mobile shows fewer items to avoid crowding
+  const mobileLinks = allLinks.filter(l => !['/clients/ranking'].includes(l.to))
 
   return (
     <>
@@ -35,7 +41,7 @@ function Navbar() {
             </Link>
             {/* Desktop links */}
             <div className="hidden sm:flex gap-1">
-              {links.map(({ to, label, icon: Icon }) => {
+              {allLinks.map(({ to, label, icon: Icon }) => {
                 const isActive = location.pathname === to || (to === '/' && location.pathname === '')
                 return (
                   <Link
@@ -59,8 +65,8 @@ function Navbar() {
       {/* Bottom tab bar — mobile only */}
       <nav className="sm:hidden fixed bottom-0 left-0 right-0 z-50 border-t bg-white/95 backdrop-blur shadow-[0_-2px_10px_rgba(0,0,0,0.08)]">
         <div className="flex items-center justify-around h-14">
-          {links.map(({ to, label, icon: Icon }) => {
-            const isActive = location.pathname === to || (to === '/' && location.pathname === '')
+          {mobileLinks.map(({ to, label, icon: Icon }) => {
+            const isActive = location.pathname === to || location.pathname.startsWith(to) || (to === '/' && location.pathname === '')
             return (
               <Link
                 key={to}
@@ -94,6 +100,8 @@ function App() {
           <Route path="/orders" element={<Dashboard />} />
           <Route path="/orders/new" element={<OrderForm />} />
           <Route path="/orders/:id/edit" element={<OrderForm />} />
+          <Route path="/clients" element={<Clients />} />
+          <Route path="/clients/ranking" element={<ClientSummary />} />
           <Route path="/settings" element={<Settings />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>

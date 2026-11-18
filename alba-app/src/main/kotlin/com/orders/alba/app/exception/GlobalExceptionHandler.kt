@@ -1,11 +1,14 @@
 package com.orders.alba.app.exception
 
 import com.orders.alba.core.exception.BusinessException
+import org.slf4j.LoggerFactory
 import org.springframework.http.HttpStatus
 import org.springframework.http.ResponseEntity
 import org.springframework.web.bind.MethodArgumentNotValidException
 import org.springframework.web.bind.annotation.ExceptionHandler
 import org.springframework.web.bind.annotation.RestControllerAdvice
+
+private val log = LoggerFactory.getLogger(GlobalExceptionHandler::class.java)
 
 @RestControllerAdvice
 class GlobalExceptionHandler {
@@ -36,9 +39,10 @@ class GlobalExceptionHandler {
 
     @ExceptionHandler(Exception::class)
     fun handleGenericException(ex: Exception): ResponseEntity<Map<String, String>> {
+        log.error("Internal server error", ex)
         return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(
             mapOf<String, String>(
-                "error" to "Internal server error",
+                "error" to "Internal server error: ${ex.message}",
                 "code" to "INTERNAL_ERROR"
             )
         )

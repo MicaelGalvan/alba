@@ -22,7 +22,7 @@ class OrderMetricsService(
             OrderFilter(from = from, to = to)
         )
 
-        val pendingCount = orders.count { it.status == OrderStatus.PENDING || it.status == OrderStatus.IN_PROGRESS }
+        val pendingCount = orders.count { it.status == OrderStatus.PENDING || it.status == OrderStatus.IN_PROGRESS || it.status == OrderStatus.READY }
         val totalBilled = orders
             .filter { it.status == OrderStatus.DELIVERED }
             .fold(BigDecimal.ZERO) { acc, order -> acc.add(order.totalAmount) }
@@ -34,6 +34,7 @@ class OrderMetricsService(
             pendingCount = pendingCount,
             totalBilled = totalBilled,
             pendingBalance = pendingBalance,
+            totalCount = orders.size,
             period = OrderSummaryResponse.PeriodInfo(
                 from = from?.toString(),
                 to = to?.toString()

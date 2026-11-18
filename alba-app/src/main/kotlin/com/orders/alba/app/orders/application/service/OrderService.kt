@@ -5,6 +5,7 @@ import com.orders.alba.app.clients.domain.ClientId
 import com.orders.alba.app.clients.domain.ClientRepository
 import com.orders.alba.app.orders.application.dto.CreateOrderRequest
 import com.orders.alba.app.orders.application.dto.OrderResponse
+import com.orders.alba.app.orders.application.dto.PaginatedOrderResponse
 import com.orders.alba.app.orders.application.dto.PatchOrderStatusRequest
 import com.orders.alba.app.orders.application.dto.QuickOrderRequest
 import com.orders.alba.app.orders.application.dto.UpdateOrderRequest
@@ -19,6 +20,8 @@ import com.orders.alba.app.calendars.application.service.CalendarSyncService
 import com.orders.alba.core.exception.BusinessException
 import com.orders.alba.core.util.IdGenerator
 import org.slf4j.LoggerFactory
+import org.springframework.data.domain.PageRequest
+import org.springframework.data.domain.Sort
 import org.springframework.stereotype.Service
 import java.math.BigDecimal
 import java.time.OffsetDateTime
@@ -149,8 +152,10 @@ class OrderService(
         to: OffsetDateTime? = null,
         status: OrderStatus? = null,
         paymentStatus: PaymentStatus? = null,
-        query: String? = null
-    ): List<OrderResponse> {
+        query: String? = null,
+        page: Int = 0,
+        size: Int = 20
+    ): PaginatedOrderResponse {
         val filter = OrderFilter(
             from = from,
             to = to,
@@ -158,7 +163,16 @@ class OrderService(
             paymentStatus = paymentStatus,
             query = query
         )
-        return orderRepository.findByFilters(filter).map(::toResponse)
+        val pageable = PageRequest.of(page, size, Sort.by("delivery_at").ascending())
+        val paged = orderRepository.findByFiltersPaginated(filter, pageable)
+        val totalPages = if (size > 0) (paged.totalElements + size - 1) / size else 1
+        return PaginatedOrderResponse(
+            content = paged.content.map(::toResponse),
+            totalCount = paged.totalElements.toInt(),
+            page = page,
+            size = size,
+            totalPages = totalPages.toInt()
+        )
     }
 
     fun update(id: String, request: UpdateOrderRequest): OrderResponse {

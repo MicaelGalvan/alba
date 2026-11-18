@@ -1,8 +1,9 @@
 import { useState, useEffect, useRef, useCallback } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
-import api, { searchClients, getOrder } from '../services/api'
-import type { ClientSuggestion, Order } from '../types/order'
+import api, { searchClients, getOrder, getClientPurchaseHistory } from '../services/api'
+import type { ClientSuggestion, Order, ClientPurchaseHistory } from '../types/order'
 import { colors } from '../lib/colors'
+import { Star, ChevronDown, ChevronUp } from 'lucide-react'
 
 export default function OrderForm() {
   const navigate = useNavigate()
@@ -25,6 +26,11 @@ export default function OrderForm() {
   const [searching, setSearching] = useState(false)
   const inputRef = useRef<HTMLDivElement>(null)
   const debounceTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
+
+  // Purchase history state
+  const [purchaseHistory, setPurchaseHistory] = useState<ClientPurchaseHistory | null>(null)
+  const [historyLoading, setHistoryLoading] = useState(false)
+  const [showHistory, setShowHistory] = useState(false)
 
   const searchClientSuggestions = useCallback(async (query: string) => {
     if (query.length < 3) {
@@ -52,9 +58,27 @@ export default function OrderForm() {
     debounceTimer.current = setTimeout(() => searchClientSuggestions(value), 300)
   }
 
-  const selectSuggestion = (name: string) => {
-    setCustomerName(name)
+  const selectSuggestion = (client: ClientSuggestion) => {
+    setCustomerName(client.name)
     setShowSuggestions(false)
+    setPurchaseHistory(null)
+    setShowHistory(false)
+
+    // Load purchase history for this client
+    if (client.id) {
+      setHistoryLoading(true)
+      getClientPurchaseHistory(client.id)
+        .then(history => {
+          setPurchaseHistory(history)
+          setShowHistory(true)
+        })
+        .catch(() => {
+          setPurchaseHistory(null)
+        })
+        .finally(() => {
+          setHistoryLoading(false)
+        })
+    }
   }
 
   useEffect(() => {
@@ -155,7 +179,7 @@ export default function OrderForm() {
                 {suggestions.map((client) => (
                   <li
                     key={client.id}
-                    onClick={() => selectSuggestion(client.name)}
+                    onClick={() => selectSuggestion(client)}
                     className="px-3 py-2 cursor-pointer text-sm"
                     style={{ color: colors.primary.text }}
                     onMouseEnter={e => (e.currentTarget.style.backgroundColor = colors.primary.bg)}
@@ -173,6 +197,102 @@ export default function OrderForm() {
               <div className="absolute right-3 top-7 text-xs" style={{ color: colors.primary.textMuted }}>Buscando...</div>
             )}
           </div>
+
+          {/* Purchase History Panel */}
+          {purchaseHistory && (
+            <div className="rounded-lg border overflow-hidden" style={{ borderColor: colors.primary.border }}>
+              <button
+                type="button"
+                onClick={() => setShowHistory(!showHistory)}
+                className="w-full flex items-center justify-between px-3 py-2 text-sm font-medium"
+                style={{ backgroundColor: colors.primary.bg, color: colors.primary.text }}
+              >
+                <span className="flex items-center gap-2">
+                  <Star className="h-4 w-4" style={{ color: '#f59e0b' }} />
+                  Historial de {purchaseHistory.clientName}
+                  <span className="text-xs" style={{ color: colors.primary.textMuted }}>
+                    ({purchaseHistory.totalOrders} pedido{purchaseHistory.totalOrders !== 1 ? 's' : ''})
+                  </span>
+                </span>
+                {showHistory ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
+              </button>
+              {showHistory && (
+                <div className="p-3 space-y-3" style={{ backgroundColor: colors.ui.white }}>
+                  {/* Favorite products */}
+                  {purchaseHistory.favoriteProducts.length > 0 && (
+                    <div>
+                      <p className="text-xs font-medium mb-1.5" style={{ color: colors.primary.textMuted }}>
+                        Productos frecuentes
+                      </p>
+                      <div className="flex flex-wrap gap-1.5">
+                        {purchaseHistory.favoriteProducts.map((product, i) => (
+                          <button
+                            key={i}
+                            type="button"
+                            onClick={() => setTitle(product)}
+                            className="px-2.5 py-1 rounded-full text-xs font-medium cursor-pointer border transition-colors hover:opacity-80"
+                            style={{
+                              backgroundColor: colors.primary.bg,
+                              color: colors.primary.DEFAULT,
+                              borderColor: colors.primary.border,
+                            }}
+                            title="Click para usar este producto"
+                          >
+                            {product}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                  {/* Recent orders */}
+                  {purchaseHistory.recentOrders.length > 0 && (
+                    <div>
+                      <p className="text-xs font-medium mb-1.5" style={{ color: colors.primary.textMuted }}>
+                        Últimos pedidos
+                      </p>
+                      <div className="space-y-1.5 max-h-32 overflow-y-auto">
+                        {purchaseHistory.recentOrders.slice(0, 5).map(order => (
+                          <button
+                            key={order.id}
+                            type="button"
+                            onClick={() => {
+                              setTitle(order.title)
+                              if (order.description) setDescription(order.description)
+                            }}
+                            className="w-full text-left px-2.5 py-1.5 rounded-lg text-xs border transition-colors hover:opacity-80 cursor-pointer"
+                            style={{ borderColor: colors.primary.border }}
+                          >
+                            <div className="flex items-center justify-between">
+                              <span className="font-medium" style={{ color: colors.primary.text }}>
+                                {order.title}
+                              </span>
+                              <span style={{ color: colors.primary.textMuted }}>
+                                {new Date(order.deliveryAt).toLocaleDateString('es-AR', {
+                                  day: '2-digit',
+                                  month: 'short',
+                                })}
+                              </span>
+                            </div>
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                  {purchaseHistory.favoriteProducts.length === 0 && purchaseHistory.recentOrders.length === 0 && (
+                    <p className="text-xs text-center py-2" style={{ color: colors.primary.textMuted }}>
+                      Aún no hay pedidos para este cliente
+                    </p>
+                  )}
+                </div>
+              )}
+            </div>
+          )}
+
+          {historyLoading && (
+            <div className="text-xs text-center py-2" style={{ color: colors.primary.textMuted }}>
+              Cargando historial...
+            </div>
+          )}
 
           <div>
             <label className="block text-sm font-medium" style={{ color: colors.primary.textLight }}>Título</label>

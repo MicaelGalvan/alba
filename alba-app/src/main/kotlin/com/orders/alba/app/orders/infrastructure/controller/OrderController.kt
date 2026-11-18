@@ -6,6 +6,7 @@ import com.orders.alba.app.orders.application.dto.CreateOrderRequest
 import com.orders.alba.app.orders.application.dto.OrderCalendarEvent
 import com.orders.alba.app.orders.application.dto.OrderResponse
 import com.orders.alba.app.orders.application.dto.OrderSummaryResponse
+import com.orders.alba.app.orders.application.dto.PaginatedOrderResponse
 import com.orders.alba.app.orders.application.dto.PatchOrderStatusRequest
 import com.orders.alba.app.orders.application.dto.QuickOrderRequest
 import com.orders.alba.app.orders.application.dto.UpdateOrderRequest
@@ -48,8 +49,10 @@ class OrderController(
         @RequestParam(required = false) q: String?,
         @RequestParam(required = false) today: Boolean?,
         @RequestParam(required = false) tomorrow: Boolean?,
-        @RequestParam(required = false) nextDays: Boolean?
-    ): List<OrderResponse> {
+        @RequestParam(required = false) nextDays: Boolean?,
+        @RequestParam(defaultValue = "0") page: Int,
+        @RequestParam(defaultValue = "20") size: Int
+    ): PaginatedOrderResponse {
         val zone = ZoneId.systemDefault()
         val (finalFrom, finalTo) = when {
             today == true -> {
@@ -83,16 +86,47 @@ class OrderController(
             to = finalTo,
             status = status,
             paymentStatus = paymentStatus,
-            query = q
+            query = q,
+            page = page,
+            size = size
         )
     }
 
     @GetMapping("/summary")
     fun getSummary(
-        @RequestParam(required = false) from: OffsetDateTime?,
-        @RequestParam(required = false) to: OffsetDateTime?
+        @RequestParam(required = false) from: String?,
+        @RequestParam(required = false) to: String?,
+        @RequestParam(required = false) today: String?,
+        @RequestParam(required = false) tomorrow: String?,
+        @RequestParam(required = false) nextDays: String?
     ): OrderSummaryResponse {
-        return orderMetricsService.getSummary(from, to)
+        val zone = ZoneId.systemDefault()
+        val (finalFrom, finalTo) = when {
+            today == "true" -> {
+                val todayDate = LocalDate.now(zone)
+                val todayStart = todayDate.atStartOfDay(zone).toOffsetDateTime()
+                val tomorrowStart = todayDate.plusDays(1).atStartOfDay(zone).toOffsetDateTime()
+                Pair(todayStart, tomorrowStart)
+            }
+            tomorrow == "true" -> {
+                val tomorrowDate = LocalDate.now(zone).plusDays(1)
+                val tomorrowStart = tomorrowDate.atStartOfDay(zone).toOffsetDateTime()
+                val dayAfterStart = tomorrowDate.plusDays(1).atStartOfDay(zone).toOffsetDateTime()
+                Pair(tomorrowStart, dayAfterStart)
+            }
+            nextDays == "true" -> {
+                val todayDate = LocalDate.now(zone)
+                val todayStart = todayDate.atStartOfDay(zone).toOffsetDateTime()
+                val inSevenDays = todayDate.plusDays(7).atStartOfDay(zone).toOffsetDateTime()
+                Pair(todayStart, inSevenDays)
+            }
+            else -> {
+                val fromOffset = from?.let { OffsetDateTime.parse(it) }
+                val toOffset = to?.let { OffsetDateTime.parse(it) }
+                Pair(fromOffset, toOffset)
+            }
+        }
+        return orderMetricsService.getSummary(finalFrom, finalTo)
     }
 
     @GetMapping("/calendar")

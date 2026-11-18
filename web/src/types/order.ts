@@ -22,10 +22,19 @@ export interface OrderSummary {
   pendingCount: number
   totalBilled: number
   pendingBalance: number
+  totalCount: number
   period: {
     from: string | null
     to: string | null
   }
+}
+
+export interface PaginatedOrders {
+  content: Order[]
+  totalCount: number
+  page: number
+  size: number
+  totalPages: number
 }
 
 export interface OrderCalendarEvent {
@@ -97,4 +106,33 @@ export interface ClientSuggestion {
   name: string
   phone: string | null
   defaultAddress: string | null
+  createdAt?: string
+}
+
+export interface OrderHistoryItem {
+  id: string
+  title: string
+  description: string | null
+  deliveryAt: string
+  deliveryType: 'NO_DELIVERY' | 'WITH_DELIVERY'
+  totalAmount: number
+  status: string
+  paymentStatus: string
+}
+
+export interface ClientPurchaseHistory {
+  clientId: string
+  clientName: string
+  clientPhone: string | null
+  recentOrders: OrderHistoryItem[]
+  totalOrders: number
+  favoriteProducts: string[]
+}
+
+export interface ClientSummary {
+  id: string
+  name: string
+  phone: string | null
+  orderCount: number
+  totalSpent: number
 }
