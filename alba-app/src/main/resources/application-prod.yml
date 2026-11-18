@@ -40,7 +40,7 @@ spring:
           google:
             client-id: ${GOOGLE_CLIENT_ID:}
             client-secret: ${GOOGLE_CLIENT_SECRET:}
-            redirect-uri: ${GOOGLE_REDIRECT_URI:https://tu-app.onrender.com/login/oauth2/code/google}
+            redirect-uri: ${GOOGLE_REDIRECT_URI:https://alba-backend.onrender.com/login/oauth2/code/google}
             scope: openid, email, profile
         provider:
           google:

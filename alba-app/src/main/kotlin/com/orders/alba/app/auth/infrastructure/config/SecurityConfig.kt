@@ -37,25 +37,11 @@ class SecurityConfig(
                 logout.logoutSuccessUrl("/")
             }
 
-        // Si OAuth2 client-id está configurado, usar OAuth2 login.
-        // Si dev-login email está configurado (y no OAuth2), usar httpBasic para desarrollo.
-        // Si ninguno está configurado, usar OAuth2 por defecto (para desarrollo local con ngrok, etc.).
-        val hasOAuth2 = oauth2ClientId.isNotBlank()
-        
-        if (hasOAuth2) {
-            http.oauth2Login { oauth ->
-                oauth
-                    .userInfoEndpoint { info ->
-                        info.userService(authService)
-                    }
-                    .successHandler(oAuth2LoginSuccessHandler)
-                    .failureUrl("/login?error=true")
-            }
-        } else if (devLoginEmail.isNotBlank()) {
+        // Si dev-login email está configurado, usar httpBasic para desarrollo.
+        // De lo contrario, usar OAuth2 login (requiere GOOGLE_CLIENT_ID configurado).
+        if (devLoginEmail.isNotBlank() && oauth2ClientId.isBlank()) {
             http.httpBasic {}
         } else {
-            // Ni OAuth2 ni dev-login configurado: habilitar OAuth2 de todos modos
-            // para que el endpoint de callback exista (Spring Boot lo registra aunque no haya cliente)
             http.oauth2Login { oauth ->
                 oauth
                     .userInfoEndpoint { info ->
