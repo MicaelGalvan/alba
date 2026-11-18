@@ -30,9 +30,21 @@ class SecurityConfig(
             .cors { cors ->
                 cors.configurationSource {
                     val config = org.springframework.web.cors.CorsConfiguration()
-                    config.allowedOrigins = listOf(frontendBaseUrl, "$frontendBaseUrl/*")
+                    // With allowCredentials = true, wildcards are not allowed for origins.
+                    // Use allowedOriginPatterns instead.
+                    config.allowedOriginPatterns = listOf(frontendBaseUrl, "$frontendBaseUrl/*")
                     config.allowedMethods = listOf("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS")
-                    config.allowedHeaders = listOf("*")
+                    // With allowCredentials = true, wildcards are not allowed for headers.
+                    // List them explicitly.
+                    config.allowedHeaders = listOf(
+                        "Content-Type",
+                        "Accept",
+                        "Origin",
+                        "X-Alba-Token",
+                        "Authorization",
+                        "X-Requested-With"
+                    )
+                    config.exposedHeaders = listOf("X-Alba-Token")
                     config.allowCredentials = true
                     config.maxAge = 3600
                     config
@@ -49,7 +61,7 @@ class SecurityConfig(
             .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter::class.java)
             .addFilterBefore(rateLimitFilter, UsernamePasswordAuthenticationFilter::class.java)
             .logout { logout ->
-                logout.logoutSuccessUrl("/")
+                logout.logoutSuccessUrl(frontendBaseUrl)
             }
 
         // Si dev-login email está configurado, usar httpBasic para desarrollo.
@@ -63,7 +75,7 @@ class SecurityConfig(
                         info.userService(authService)
                     }
                     .successHandler(oAuth2LoginSuccessHandler)
-                    .failureUrl("/login?error=true")
+                    .failureUrl("$frontendBaseUrl/login?error=true")
             }
         }
 

@@ -39,6 +39,14 @@ class GlobalExceptionHandler {
 
     @ExceptionHandler(Exception::class)
     fun handleGenericException(ex: Exception): ResponseEntity<Map<String, String>> {
+        // Don't handle Spring Security exceptions — let Spring Security handle them
+        // to avoid converting OAuth2 redirect errors into JSON responses
+        if (ex::class.java.name.contains("spring.security") ||
+            ex::class.java.name.contains("OAuth2") ||
+            ex is org.springframework.security.access.AccessDeniedException ||
+            ex is org.springframework.security.core.AuthenticationException) {
+            throw ex
+        }
         log.error("Internal server error", ex)
         return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(
             mapOf<String, String>(
