@@ -61,13 +61,19 @@ class AuthController(
 
     @PostMapping("/auth/google/token")
     fun exchangeGoogleCode(@RequestBody request: GoogleLoginRequest): ResponseEntity<Map<String, String>> {
-        log.info("Received Google token exchange request for code: {}", request.code.takeLast(10))
-        val response = googleAuthService.exchangeCodeForToken(request)
-        log.info("Successfully exchanged Google code for user: {}", response.email)
-        return ResponseEntity.ok(mapOf(
-            "token" to response.token,
-            "email" to response.email,
-            "name" to response.name
-        ))
+        log.info("Received Google token exchange request, code ends with: {}, codeVerifier length: {}", 
+            request.code.takeLast(10), request.codeVerifier.length)
+        return try {
+            val response = googleAuthService.exchangeCodeForToken(request)
+            log.info("Successfully exchanged Google code for user: {}", response.email)
+            ResponseEntity.ok(mapOf(
+                "token" to response.token,
+                "email" to response.email,
+                "name" to response.name
+            ))
+        } catch (e: Exception) {
+            log.error("Failed to exchange Google code: {}", e.message, e)
+            ResponseEntity.status(500).body(mapOf("error" to (e.message ?: "Unknown error")))
+        }
     }
 }
