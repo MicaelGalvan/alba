@@ -26,6 +26,7 @@ class SecurityConfig(
     fun securityFilterChain(http: HttpSecurity): SecurityFilterChain {
         log.info("Configuring SecurityFilterChain with frontendBaseUrl: $frontendBaseUrl")
         http
+            .csrf { it.disable() }
             .cors { cors ->
                 cors.configurationSource {
                     val config = org.springframework.web.cors.CorsConfiguration()
