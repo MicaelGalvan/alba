@@ -26,8 +26,8 @@ EXPOSE 8080
 # Flags JVM optimizados para 512MB de RAM en Render
 ENV JAVA_OPTS="-Xmx256m -XX:+UseSerialGC -XX:+UseCompressedOops -XX:-OmitStackTraceInFastThrow"
 
-# Copiar el JAR del stage de build
-COPY --from=build /app/alba-app/build/libs/alba-app-0.0.1-SNAPSHOT.jar app.jar
+# Copiar el JAR del stage de build (Gradle image usa /home/gradle como working dir)
+COPY --from=build /home/gradle/alba-app/build/libs/alba-app-0.0.1-SNAPSHOT.jar app.jar
 
 # Comando de inicio
 ENTRYPOINT ["sh", "-c", "java ${JAVA_OPTS} -jar app.jar"]
