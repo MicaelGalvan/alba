@@ -1,0 +1,36 @@
+package com.orders.alba.app.auth.infrastructure.config
+
+import jakarta.servlet.http.HttpServletRequest
+import jakarta.servlet.http.HttpServletResponse
+import org.springframework.security.core.Authentication
+import org.springframework.security.oauth2.core.user.OAuth2User
+import org.springframework.security.web.authentication.SavedRequestAwareAuthenticationSuccessHandler
+import org.springframework.stereotype.Component
+import org.springframework.web.util.UriComponentsBuilder
+
+@Component
+class OAuth2LoginSuccessHandler : SavedRequestAwareAuthenticationSuccessHandler() {
+
+    private val frontendBaseUrl = "http://localhost:5173"
+
+    override fun onAuthenticationSuccess(
+        request: HttpServletRequest,
+        response: HttpServletResponse,
+        authentication: Authentication
+    ) {
+        val oAuth2User = authentication.principal as OAuth2User
+        val email: String? = oAuth2User.getAttribute("email")
+        val name: String? = oAuth2User.getAttribute("name")
+        val userEmail = email ?: ""
+        val userName = name ?: userEmail
+
+        val redirectUrl = UriComponentsBuilder.fromUriString("$frontendBaseUrl/dashboard")
+            .queryParam("email", userEmail)
+            .queryParam("name", userName)
+            .build()
+            .toUriString()
+
+        setDefaultTargetUrl(redirectUrl)
+        super.onAuthenticationSuccess(request, response, authentication)
+    }
+}

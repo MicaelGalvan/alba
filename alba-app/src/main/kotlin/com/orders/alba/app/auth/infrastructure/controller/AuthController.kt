@@ -1,0 +1,54 @@
+package com.orders.alba.app.auth.infrastructure.controller
+
+import com.orders.alba.app.auth.application.service.AuthService
+import com.orders.alba.app.auth.infrastructure.config.DevUserDetails
+import org.springframework.http.ResponseEntity
+import org.springframework.security.core.Authentication
+import org.springframework.security.core.userdetails.UserDetails
+import org.springframework.security.oauth2.core.user.OAuth2User
+import org.springframework.web.bind.annotation.GetMapping
+import org.springframework.web.bind.annotation.RequestMapping
+import org.springframework.web.bind.annotation.RestController
+
+@RestController
+@RequestMapping("/api")
+class AuthController(
+    private val authService: AuthService
+) {
+
+    @GetMapping("/me")
+    fun getCurrentUser(authentication: Authentication): ResponseEntity<Map<String, String>> {
+        val (email, name, picture) = when (val principal = authentication.principal) {
+            is OAuth2User -> {
+                val email = principal.getAttribute("email") ?: ""
+                val name = principal.getAttribute("name") ?: email
+                val picture = principal.getAttribute("picture") ?: ""
+                Triple(email, name, picture)
+            }
+            is DevUserDetails -> {
+                val email = principal.getUsername()
+                Triple(
+                    email,
+                    principal.attributes["name"] as? String ?: email.split("@").first().replaceFirstChar { it.uppercase() },
+                    principal.attributes["picture"] as? String ?: ""
+                )
+            }
+            is UserDetails -> {
+                val email = principal.username
+                val name = email.split("@").first().replaceFirstChar { it.uppercase() }
+                Triple(email, name, "")
+            }
+            else -> {
+                Triple(authentication.name, authentication.name, "")
+            }
+        }
+
+        val allowedUser = authService.getAllowedUser(email)
+
+        return ResponseEntity.ok(mapOf<String, String>(
+            "email" to email,
+            "name" to (allowedUser?.name ?: name),
+            "picture" to picture
+        ))
+    }
+}

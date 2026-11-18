@@ -1,0 +1,32 @@
+# Perfil de desarrollo - NO comprometer en git
+# Los secretos reales deben ir en application-dev-local.yml (ignorado por git)
+
+spring:
+  datasource:
+    url: jdbc:postgresql://localhost:5432/alba
+    username: alba
+    password: alba
+
+  security:
+    oauth2:
+      client:
+        registration:
+          google:
+            client-id: ${GOOGLE_CLIENT_ID:dev-placeholder}
+            client-secret: ${GOOGLE_CLIENT_SECRET:dev-placeholder}
+
+alba:
+  allowed-emails: ${ALBA_ALLOWED_EMAILS:micael@test.com}
+  dev-login:
+    email: ${ALBA_DEV_LOGIN_EMAIL:micael@test.com}
+  encryption:
+    key: ${ALBA_ENCRYPTION_KEY:usup0LPpNxMl8+WXWBXcbNmGBB+S/4pSUi11fMEmdgs=}
+  google-calendar:
+    client-id: ${GOOGLE_CALENDAR_CLIENT_ID:dev-placeholder}
+    client-secret: ${GOOGLE_CALENDAR_CLIENT_SECRET:dev-placeholder}
+    redirect-uri: ${GOOGLE_CALENDAR_REDIRECT_URI:http://localhost:8080/api/calendars/callback}
+
+logging:
+  level:
+    com.orders.alba: DEBUG
+    org.springframework.security: DEBUG

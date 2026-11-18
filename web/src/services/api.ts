@@ -1,0 +1,68 @@
+import axios from 'axios'
+import type { Order, OrderSummary, OrderCalendarEvent, ClientSuggestion } from '../types/order'
+
+export interface LinkedCalendar {
+  id: string
+  calendarId: string
+  calendarName: string
+  userId: string
+  createdAt: string
+}
+
+const api = axios.create({
+  baseURL: '/api',
+  headers: {
+    'Content-Type': 'application/json',
+  },
+})
+
+// Orders
+export const getOrders = (params?: Record<string, string>) =>
+  api.get<Order[]>('/orders', { params }).then(r => r.data)
+
+export const getOrderSummary = (params?: Record<string, string>) =>
+  api.get<OrderSummary>('/orders/summary', { params }).then(r => r.data)
+
+export const getCalendarEvents = (params?: Record<string, string>) =>
+  api.get<OrderCalendarEvent[]>('/orders/calendar', { params }).then(r => r.data)
+
+export const createOrder = (data: unknown) =>
+  api.post<Order>('/orders', data).then(r => r.data)
+
+export const createQuickOrder = (data: unknown) =>
+  api.post<Order>('/orders/quick', data).then(r => r.data)
+
+export const updateOrder = (id: string, data: unknown) =>
+  api.put<Order>(`/orders/${id}`, data).then(r => r.data)
+
+export const patchOrderStatus = (id: string, status: string) =>
+  api.patch<Order>(`/orders/${id}/status`, { status }).then(r => r.data)
+
+export const cancelOrder = (id: string) =>
+  api.patch<Order>(`/orders/${id}/cancel`).then(r => r.data)
+
+export const deleteOrder = (id: string) =>
+  api.delete(`/orders/${id}`)
+
+export const getOrder = (id: string) =>
+  api.get<Order>(`/orders/${id}`).then(r => r.data)
+
+// Auth
+export const getMe = () =>
+  api.get('/me').then(r => r.data)
+
+// Calendars
+export const getCalendars = () =>
+  api.get<LinkedCalendar[]>('/calendars').then(r => r.data)
+
+export const linkCalendar = () =>
+  api.post('/calendars/link').then(r => r.data)
+
+export const unlinkCalendar = (id: string) =>
+  api.delete(`/calendars/${id}`).then(r => r.data)
+
+// Clients
+export const searchClients = (query: string) =>
+  api.get<ClientSuggestion[]>('/clients', { params: { q: query } }).then(r => r.data)
+
+export default api
