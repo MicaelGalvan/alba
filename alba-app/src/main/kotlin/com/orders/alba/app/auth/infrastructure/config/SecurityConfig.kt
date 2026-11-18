@@ -2,6 +2,7 @@ package com.orders.alba.app.auth.infrastructure.config
 
 import com.orders.alba.app.auth.application.service.AuthService
 import org.springframework.beans.factory.annotation.Value
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty
 import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Configuration
 import org.springframework.security.config.annotation.web.builders.HttpSecurity
@@ -16,8 +17,8 @@ class SecurityConfig(
     private val rateLimitFilter: RateLimitFilter,
     @Value("\${alba.dev-login.email:}")
     private val devLoginEmail: String,
-    @Value("\${spring.profiles.active:}")
-    private val activeProfile: String
+    @Value("\${spring.security.oauth2.client.registration.google.client-id:}")
+    private val oauth2ClientId: String
 ) {
 
     @Bean
@@ -36,10 +37,12 @@ class SecurityConfig(
                 logout.logoutSuccessUrl("/")
             }
 
-        // En producción, siempre usar OAuth2. En desarrollo, usar httpBasic solo si devLoginEmail está configurado.
-        val isProduction = activeProfile.contains("prod", ignoreCase = true)
+        // Si OAuth2 client-id está configurado, usar OAuth2 login.
+        // Si dev-login email está configurado (y no OAuth2), usar httpBasic para desarrollo.
+        // Si ninguno está configurado, usar OAuth2 por defecto (para desarrollo local con ngrok, etc.).
+        val hasOAuth2 = oauth2ClientId.isNotBlank()
         
-        if (isProduction) {
+        if (hasOAuth2) {
             http.oauth2Login { oauth ->
                 oauth
                     .userInfoEndpoint { info ->
@@ -51,7 +54,8 @@ class SecurityConfig(
         } else if (devLoginEmail.isNotBlank()) {
             http.httpBasic {}
         } else {
-            // Desarrollo sin dev-login configurado, usar OAuth2
+            // Ni OAuth2 ni dev-login configurado: habilitar OAuth2 de todos modos
+            // para que el endpoint de callback exista (Spring Boot lo registra aunque no haya cliente)
             http.oauth2Login { oauth ->
                 oauth
                     .userInfoEndpoint { info ->
