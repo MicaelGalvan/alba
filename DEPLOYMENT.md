@@ -82,11 +82,11 @@ En la sección **Environment**, agrega estas variables:
 | `DB_PASSWORD` | Tu contraseña de Neon | Contraseña de la base de datos |
 | `GOOGLE_CLIENT_ID` | Tu client ID | De Google Cloud Console |
 | `GOOGLE_CLIENT_SECRET` | Tu client secret | De Google Cloud Console |
-| `GOOGLE_REDIRECT_URI` | `https://alba-backend.onrender.com/login/oauth2/code/google` | URL de callback OAuth |
+| `GOOGLE_REDIRECT_URI` | `https://alba-gflb.onrender.com/login/oauth2/code/google` | URL de callback OAuth |
 | `ALBA_ENCRYPTION_KEY` | Tu clave de encriptación | Clave aleatoria (genera una con `openssl rand -hex 32`) |
 | `GOOGLE_CALENDAR_CLIENT_ID` | Tu Calendar client ID | De Google Cloud Console |
 | `GOOGLE_CALENDAR_CLIENT_SECRET` | Tu Calendar client secret | De Google Cloud Console |
-| `GOOGLE_CALENDAR_REDIRECT_URI` | `https://alba-backend.onrender.com/api/calendars/callback` | Callback de Calendar |
+| `GOOGLE_CALENDAR_REDIRECT_URI` | `https://alba-gflb.onrender.com/api/calendars/callback` | Callback de Calendar |
 | `ALBA_ALLOWED_EMAILS` | (opcional) | Emails permitidos, separados por coma |
 
 ### 2.4. Configurar Google OAuth
@@ -95,8 +95,8 @@ En la sección **Environment**, agrega estas variables:
 2. En tu proyecto, ve a **APIs y servicios** → **Credenciales**
 3. Edita tu **Cliente de OAuth 2.0**
 4. Agrega las **URIs de redirección autorizadas**:
-   - `https://alba-backend.onrender.com/login/oauth2/code/google`
-   - `https://alba-backend.onrender.com/api/calendars/callback`
+   - `https://alba-gflb.onrender.com/login/oauth2/code/google`
+   - `https://alba-gflb.onrender.com/api/calendars/callback`
 5. Agrega las **Orígenes JavaScript autorizados**:
    - `https://alba.vercel.app` (el dominio de tu frontend en Vercel)
 
@@ -130,7 +130,7 @@ Haz clic en **Create Web Service**. Render ejecutará el build y desplegará la 
 
 ### 3.3. Configurar el dominio del backend
 
-El archivo `web/vercel.json` ya contiene las reglas de rewrite que envían las peticiones `/api/*` y `/login/*` al backend. Por defecto, usa el dominio `alba-backend.onrender.com`.
+El archivo `web/vercel.json` ya contiene las reglas de rewrite que envían las peticiones `/api/*` y `/login/*` al backend. Por defecto, usa el dominio `alba-gflb.onrender.com`.
 
 **Si cambias el nombre del servicio en Render**, actualiza el archivo `web/vercel.json` con el nuevo dominio:
 
@@ -159,7 +159,7 @@ Haz clic en **Deploy**. Vercel construirá y desplegará el frontend automática
 
 ## 4. Dominios y HTTPS
 
-- **Render**: Asigna automáticamente un dominio como `alba-backend.onrender.com` con HTTPS
+- **Render**: Asigna automáticamente un dominio como `alba-gflb.onrender.com` con HTTPS
 - **Vercel**: Asigna automáticamente un dominio como `alba.vercel.app` con HTTPS
 - Puedes configurar dominios personalizados gratuitos en ambos servicios
 
@@ -194,7 +194,7 @@ Neon serverless tiene un tiempo de conexión inicial más lento (~1-2 segundos) 
 
 ### 6.1. Backend
 
-1. Ve a `https://alba-backend.onrender.com/actuator/health` (si tienes spring-boot-starter-actuator)
+1. Ve a `https://alba-gflb.onrender.com/actuator/health` (si tienes spring-boot-starter-actuator)
 2. O verifica los logs en el dashboard de Render
 
 ### 6.2. Frontend
