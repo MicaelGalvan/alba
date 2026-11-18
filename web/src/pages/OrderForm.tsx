@@ -219,13 +219,13 @@ export default function OrderForm() {
               {showHistory && (
                 <div className="p-3 space-y-3" style={{ backgroundColor: colors.ui.white }}>
                   {/* Favorite products */}
-                  {purchaseHistory.favoriteProducts.length > 0 && (
+                  {purchaseHistory.favoriteProducts?.length > 0 && (
                     <div>
                       <p className="text-xs font-medium mb-1.5" style={{ color: colors.primary.textMuted }}>
                         Productos frecuentes
                       </p>
                       <div className="flex flex-wrap gap-1.5">
-                        {purchaseHistory.favoriteProducts.map((product, i) => (
+                        {purchaseHistory.favoriteProducts?.map((product, i) => (
                           <button
                             key={i}
                             type="button"
@@ -245,13 +245,13 @@ export default function OrderForm() {
                     </div>
                   )}
                   {/* Recent orders */}
-                  {purchaseHistory.recentOrders.length > 0 && (
+                  {purchaseHistory.recentOrders?.length > 0 && (
                     <div>
                       <p className="text-xs font-medium mb-1.5" style={{ color: colors.primary.textMuted }}>
                         Últimos pedidos
                       </p>
                       <div className="space-y-1.5 max-h-32 overflow-y-auto">
-                        {purchaseHistory.recentOrders.slice(0, 5).map(order => (
+                        {purchaseHistory.recentOrders?.slice(0, 5).map(order => (
                           <button
                             key={order.id}
                             type="button"
@@ -278,7 +278,7 @@ export default function OrderForm() {
                       </div>
                     </div>
                   )}
-                  {purchaseHistory.favoriteProducts.length === 0 && purchaseHistory.recentOrders.length === 0 && (
+                  {(purchaseHistory.favoriteProducts?.length ?? 0) === 0 && (purchaseHistory.recentOrders?.length ?? 0) === 0 && (
                     <p className="text-xs text-center py-2" style={{ color: colors.primary.textMuted }}>
                       Aún no hay pedidos para este cliente
                     </p>

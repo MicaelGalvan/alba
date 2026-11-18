@@ -394,14 +394,14 @@ export function Clients() {
                 </div>
 
                 {/* Favorite products */}
-                {selectedHistory.favoriteProducts.length > 0 && (
+                {selectedHistory.favoriteProducts?.length > 0 && (
                   <div>
                     <h3 className="text-sm font-semibold mb-2 flex items-center gap-1" style={{ color: colors.primary.text }}>
                       <Star className="h-4 w-4" style={{ color: '#f59e0b' }} />
                       Productos favoritos
                     </h3>
                     <div className="flex flex-wrap gap-2">
-                      {selectedHistory.favoriteProducts.map((product, i) => (
+                      {selectedHistory.favoriteProducts?.map((product, i) => (
                         <span
                           key={i}
                           className="px-3 py-1 rounded-full text-xs font-medium"
@@ -423,13 +423,13 @@ export function Clients() {
                   <h3 className="text-sm font-semibold mb-2" style={{ color: colors.primary.text }}>
                     Pedidos recientes
                   </h3>
-                  {selectedHistory.recentOrders.length === 0 ? (
+                  {selectedHistory.recentOrders?.length === 0 ? (
                     <p className="text-sm text-center py-4" style={{ color: colors.primary.textMuted }}>
                       Aún no hay pedidos
                     </p>
                   ) : (
                     <div className="space-y-2">
-                      {selectedHistory.recentOrders.map(order => (
+                      {selectedHistory.recentOrders?.map(order => (
                         <div
                           key={order.id}
                           className="p-3 rounded-lg border"
