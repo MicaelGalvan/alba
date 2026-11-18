@@ -12,20 +12,33 @@ import java.util.UUID
 
 @Entity
 @Table(name = "allowed_users")
-class AllowedUserJpaEntity(
+class AllowedUserJpaEntity {
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)
-    val id: UUID? = null,
+    var id: UUID? = null
 
     @Column(unique = true, nullable = false, length = 255)
-    val email: String,
+    var email: String = ""
 
     @Column(length = 255)
-    val name: String? = null,
+    var name: String? = null
 
     @Column(name = "created_at", nullable = false)
-    val createdAt: OffsetDateTime = OffsetDateTime.now()
-) {
+    var createdAt: OffsetDateTime = OffsetDateTime.now()
+
+    constructor() : super()
+
+    constructor(
+        id: UUID? = null,
+        email: String,
+        name: String? = null,
+        createdAt: OffsetDateTime = OffsetDateTime.now()
+    ) : super() {
+        this.id = id
+        this.email = email
+        this.name = name
+        this.createdAt = createdAt
+    }
     fun toDomain(): AllowedUser = AllowedUser(
         id = id!!,
         email = email,
