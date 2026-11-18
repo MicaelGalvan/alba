@@ -60,9 +60,15 @@ Si ya tienes datos en PostgreSQL local, puedes exportarlos e importarlos a Neon 
 | **Region** | La más cercana a ti |
 | **Branch** | main (o tu rama principal) |
 | **Root Directory** | (dejar vacío, raíz del repo) |
-| **Build Command** | `./gradlew :alba-app:bootJar` |
-| **Start Command** | `java -Xmx256m -XX:+UseSerialGC -XX:+UseCompressedOops -jar alba-app/build/libs/alba-app-0.0.1-SNAPSHOT.jar` |
+| **Language** | **Docker** |
 | **Type** | Free |
+
+**Importante:** Render detectará automáticamente el `Dockerfile` en la raíz del proyecto. No necesitas configurar Build Command ni Start Command, ya que todo está definido en el Dockerfile.
+
+El Dockerfile usa una imagen multi-stage que:
+1. Compila el proyecto con Gradle + JDK 21
+2. Usa Eclipse Temurin JRE Alpine (muy ligera) para ejecutar la app
+3. Incluye flags JVM optimizados para 512MB de RAM (`-Xmx256m -XX:+UseSerialGC`)
 
 ### 2.3. Variables de entorno
 
