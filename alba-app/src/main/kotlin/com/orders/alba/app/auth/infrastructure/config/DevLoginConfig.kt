@@ -11,7 +11,7 @@ import org.springframework.security.core.userdetails.UserDetailsService
 import org.springframework.security.provisioning.InMemoryUserDetailsManager
 
 @Configuration
-@ConditionalOnProperty(name = ["alba.dev-login.email"])
+@ConditionalOnProperty(name = ["alba.dev-login.email"], havingValue = "notempty", matchIfMissing = false)
 class DevLoginConfig(
     @Value("\${alba.dev-login.email}")
     private val devLoginEmail: String,
