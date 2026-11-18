@@ -1,5 +1,5 @@
 CREATE TABLE orders (
-    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     customer_id UUID NOT NULL REFERENCES customers(id),
     customer_name VARCHAR(255) NOT NULL DEFAULT '',
     title VARCHAR(255) NOT NULL,
@@ -17,7 +17,7 @@ CREATE TABLE orders (
 );
 
 CREATE TABLE order_attachments (
-    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     order_id UUID NOT NULL REFERENCES orders(id) ON DELETE CASCADE,
     filename VARCHAR(255) NOT NULL,
     content_type VARCHAR(100),
