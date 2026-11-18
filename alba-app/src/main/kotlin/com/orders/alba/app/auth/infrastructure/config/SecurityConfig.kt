@@ -53,7 +53,7 @@ class SecurityConfig(
             .sessionManagement { it.sessionCreationPolicy(SessionCreationPolicy.IF_REQUIRED) }
             .authorizeHttpRequests { auth ->
                 auth
-                    .requestMatchers("/login", "/login/oauth2/code/*", "/error", "/actuator/**").permitAll()
+                    .requestMatchers("/login", "/login/oauth2/code/*", "/oauth2/authorization/*", "/error", "/actuator/**").permitAll()
                     .requestMatchers("/api/me").authenticated()
                     .requestMatchers("/api/**").authenticated()
                     .anyRequest().authenticated()

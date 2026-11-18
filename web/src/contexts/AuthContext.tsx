@@ -57,19 +57,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [])
 
   const login = () => {
-    window.location.href = '/login'
+    // Redirect directly to backend OAuth2 authorization endpoint to avoid Vercel rewrite issues
+    window.location.href = 'https://alba-gflb.onrender.com/oauth2/authorization/google'
   }
 
   const logout = () => {
     localStorage.removeItem(TOKEN_KEY)
-    fetch('/logout', { method: 'POST' })
-      .then(() => {
-        setUser(null)
-        window.location.href = '/'
-      })
-      .catch(() => {
-        window.location.href = '/logout'
-      })
+    setUser(null)
+    window.location.href = '/'
   }
 
   return (
