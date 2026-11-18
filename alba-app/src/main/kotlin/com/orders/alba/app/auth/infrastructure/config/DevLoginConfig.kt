@@ -32,8 +32,8 @@ class DevLoginConfig(
     fun devUserDetailsService(): UserDetailsService {
         val name = devLoginEmail.split("@").first().replaceFirstChar { it.uppercase() }
         val devUser = DevUserDetails(
-            usernameVal = devLoginEmail,
-            passwordVal = "{noop}dev",
+            email = devLoginEmail,
+            name = name,
             authoritiesVal = listOf(SimpleGrantedAuthority("ROLE_USER")),
             attributes = mapOf(
                 "email" to devLoginEmail,

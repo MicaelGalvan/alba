@@ -40,8 +40,10 @@ spring:
           google:
             client-id: ${GOOGLE_CLIENT_ID:}
             client-secret: ${GOOGLE_CLIENT_SECRET:}
-            redirect-uri: ${GOOGLE_REDIRECT_URI:https://alba-backend.onrender.com/login/oauth2/code/google}
+            redirect-uri: ${GOOGLE_REDIRECT_URI:https://alba-gflb.onrender.com/login/oauth2/code/google}
             scope: openid, email, profile
+            authorization-grant-type: authorization_code
+            client-authentication-method: client_secret_post
         provider:
           google:
             authorization-uri: https://accounts.google.com/o/oauth2/v2/auth
@@ -55,12 +57,15 @@ alba:
   allowed-emails: ${ALBA_ALLOWED_EMAILS:}
   dev-login:
     email: ${ALBA_DEV_LOGIN_EMAIL:}
+  jwt:
+    secret: ${ALBA_JWT_SECRET:alba-production-jwt-secret-key-must-be-at-least-256-bits}
+    expiration: ${ALBA_JWT_EXPIRATION:86400000}
   encryption:
     key: ${ALBA_ENCRYPTION_KEY:}
   google-calendar:
     client-id: ${GOOGLE_CALENDAR_CLIENT_ID:}
     client-secret: ${GOOGLE_CALENDAR_CLIENT_SECRET:}
-    redirect-uri: ${GOOGLE_CALENDAR_REDIRECT_URI:https://tu-app.onrender.com/api/calendars/callback}
+    redirect-uri: ${GOOGLE_CALENDAR_REDIRECT_URI:https://alba-gflb.onrender.com/api/calendars/callback}
 
 logging:
   level:

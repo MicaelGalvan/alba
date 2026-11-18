@@ -15,15 +15,29 @@ class SecurityConfig(
     private val authService: AuthService,
     private val oAuth2LoginSuccessHandler: OAuth2LoginSuccessHandler,
     private val rateLimitFilter: RateLimitFilter,
+    private val jwtAuthenticationFilter: JwtAuthenticationFilter,
     @Value("\${alba.dev-login.email:}")
     private val devLoginEmail: String,
     @Value("\${spring.security.oauth2.client.registration.google.client-id:}")
-    private val oauth2ClientId: String
+    private val oauth2ClientId: String,
+    @Value("\${alba.frontend.base-url:http://localhost:5173}")
+    private val frontendBaseUrl: String
 ) {
 
     @Bean
     fun securityFilterChain(http: HttpSecurity): SecurityFilterChain {
         http
+            .cors { cors ->
+                cors.configurationSource {
+                    val config = org.springframework.web.cors.CorsConfiguration()
+                    config.allowedOrigins = listOf(frontendBaseUrl, "$frontendBaseUrl/*")
+                    config.allowedMethods = listOf("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS")
+                    config.allowedHeaders = listOf("*")
+                    config.allowCredentials = true
+                    config.maxAge = 3600
+                    config
+                }
+            }
             .sessionManagement { it.sessionCreationPolicy(SessionCreationPolicy.IF_REQUIRED) }
             .authorizeHttpRequests { auth ->
                 auth
@@ -32,6 +46,7 @@ class SecurityConfig(
                     .requestMatchers("/api/**").authenticated()
                     .anyRequest().authenticated()
             }
+            .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter::class.java)
             .addFilterBefore(rateLimitFilter, UsernamePasswordAuthenticationFilter::class.java)
             .logout { logout ->
                 logout.logoutSuccessUrl("/")

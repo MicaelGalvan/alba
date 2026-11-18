@@ -3,14 +3,14 @@ package com.orders.alba.app.auth.infrastructure.config
 import org.springframework.security.core.GrantedAuthority
 import org.springframework.security.core.userdetails.UserDetails
 
-class DevUserDetails(
-    private val usernameVal: String,
-    private val passwordVal: String,
-    private val authoritiesVal: Collection<GrantedAuthority>,
-    val attributes: Map<String, Any>
+class DevUserDetails @JvmOverloads constructor(
+    private val email: String,
+    val name: String = email,
+    private val authoritiesVal: Collection<GrantedAuthority> = listOf(),
+    val attributes: Map<String, Any> = emptyMap()
 ) : UserDetails {
-    override fun getUsername() = usernameVal
-    override fun getPassword() = passwordVal
+    override fun getUsername() = email
+    override fun getPassword() = ""
     override fun getAuthorities() = authoritiesVal
     override fun isAccountNonExpired() = true
     override fun isAccountNonLocked() = true

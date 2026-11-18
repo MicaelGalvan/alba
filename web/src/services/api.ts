@@ -9,11 +9,23 @@ export interface LinkedCalendar {
   createdAt: string
 }
 
+const TOKEN_KEY = 'alba_jwt_token'
+
 const api = axios.create({
   baseURL: '/api',
   headers: {
     'Content-Type': 'application/json',
   },
+})
+
+// Request interceptor to add JWT token to every request
+// Use X-Alba-Token header because Vercel rewrites strip the Authorization header
+api.interceptors.request.use(config => {
+  const token = localStorage.getItem(TOKEN_KEY)
+  if (token) {
+    config.headers['X-Alba-Token'] = token
+  }
+  return config
 })
 
 // Response interceptor for global error handling

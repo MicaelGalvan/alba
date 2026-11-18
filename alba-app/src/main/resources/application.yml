@@ -49,9 +49,14 @@ spring:
             user-name-attribute: sub
 
 alba:
+  frontend:
+    base-url: ${ALBA_FRONTEND_BASE_URL:http://localhost:5173}
   allowed-emails: ${ALBA_ALLOWED_EMAILS:}
   dev-login:
     email: ${ALBA_DEV_LOGIN_EMAIL:}
+  jwt:
+    secret: ${ALBA_JWT_SECRET:alba-dev-jwt-secret-key-must-be-at-least-256-bits-long}
+    expiration: ${ALBA_JWT_EXPIRATION:3600000}
   encryption:
     key: ${ALBA_ENCRYPTION_KEY:}
   google-calendar:

@@ -10,7 +10,9 @@ import org.springframework.stereotype.Component
 import org.springframework.web.util.UriComponentsBuilder
 
 @Component
-class OAuth2LoginSuccessHandler : SavedRequestAwareAuthenticationSuccessHandler() {
+class OAuth2LoginSuccessHandler(
+    private val jwtTokenProvider: JwtTokenProvider
+) : SavedRequestAwareAuthenticationSuccessHandler() {
 
     @Value("\${alba.frontend.base-url:http://localhost:5173}")
     private var frontendBaseUrl: String = ""
@@ -26,9 +28,12 @@ class OAuth2LoginSuccessHandler : SavedRequestAwareAuthenticationSuccessHandler(
         val userEmail = email ?: ""
         val userName = name ?: userEmail
 
+        val token = jwtTokenProvider.createToken(userEmail, userName)
+
         val redirectUrl = UriComponentsBuilder.fromUriString("$frontendBaseUrl/orders")
             .queryParam("email", userEmail)
             .queryParam("name", userName)
+            .queryParam("token", token)
             .build()
             .toUriString()
 

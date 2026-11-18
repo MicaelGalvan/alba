@@ -13,6 +13,8 @@ interface AuthContextType {
   logout: () => void
 }
 
+const TOKEN_KEY = 'alba_jwt_token'
+
 const AuthContext = createContext<AuthContextType | null>(null)
 
 export function AuthProvider({ children }: { children: ReactNode }) {
@@ -21,16 +23,22 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   // Check if user is already logged in on mount
   useEffect(() => {
-    getMe()
-      .then(data => {
-        setUser({ email: data.email, name: data.name || data.email })
-      })
-      .catch(() => {
-        // Not authenticated
-      })
-      .finally(() => {
-        setIsLoading(false)
-      })
+    const token = localStorage.getItem(TOKEN_KEY)
+    if (token) {
+      getMe()
+        .then(data => {
+          setUser({ email: data.email, name: data.name || data.email })
+        })
+        .catch(() => {
+          // Token invalid, clear it
+          localStorage.removeItem(TOKEN_KEY)
+        })
+        .finally(() => {
+          setIsLoading(false)
+        })
+    } else {
+      setIsLoading(false)
+    }
   }, [])
 
   // Check for login success params (from backend redirect after Google OAuth)
@@ -38,7 +46,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const params = new URLSearchParams(window.location.search)
     const email = params.get('email')
     const name = params.get('name')
-    if (email) {
+    const token = params.get('token')
+    if (email && token) {
+      localStorage.setItem(TOKEN_KEY, token)
       setUser({ email, name: name || email })
       setIsLoading(false)
       // Clean URL
@@ -51,6 +61,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }
 
   const logout = () => {
+    localStorage.removeItem(TOKEN_KEY)
     fetch('/logout', { method: 'POST' })
       .then(() => {
         setUser(null)
