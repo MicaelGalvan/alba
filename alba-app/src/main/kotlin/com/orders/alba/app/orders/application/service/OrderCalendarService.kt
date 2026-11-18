@@ -22,11 +22,7 @@ class OrderCalendarService(
 
         return orders.map { order ->
             val deliveryLabel = order.deliveryType.label
-
-            val paymentLabel = when (order.paymentStatus) {
-                PaymentStatus.DEPOSIT_PAID -> order.paymentStatus.label.replace("${0}", "\$${order.balanceAmount}")
-                else -> order.paymentStatus.label
-            }
+            val paymentLabel = order.paymentStatus.labelWithBalance(order.balanceAmount)
 
             // Trim title to avoid overflowing calendar cells
             val title = "[$deliveryLabel] ${order.title.trim()} - ${order.customerName.trim()} ($paymentLabel)".take(80)

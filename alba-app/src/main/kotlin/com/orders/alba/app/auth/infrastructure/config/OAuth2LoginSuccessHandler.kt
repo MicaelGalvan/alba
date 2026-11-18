@@ -4,6 +4,7 @@ import jakarta.servlet.http.HttpServletRequest
 import jakarta.servlet.http.HttpServletResponse
 import org.springframework.security.core.Authentication
 import org.springframework.security.oauth2.core.user.OAuth2User
+import org.springframework.beans.factory.annotation.Value
 import org.springframework.security.web.authentication.SavedRequestAwareAuthenticationSuccessHandler
 import org.springframework.stereotype.Component
 import org.springframework.web.util.UriComponentsBuilder
@@ -11,7 +12,8 @@ import org.springframework.web.util.UriComponentsBuilder
 @Component
 class OAuth2LoginSuccessHandler : SavedRequestAwareAuthenticationSuccessHandler() {
 
-    private val frontendBaseUrl = "http://localhost:5173"
+    @Value("\${alba.frontend.base-url:http://localhost:5173}")
+    private var frontendBaseUrl: String = ""
 
     override fun onAuthenticationSuccess(
         request: HttpServletRequest,
@@ -24,7 +26,7 @@ class OAuth2LoginSuccessHandler : SavedRequestAwareAuthenticationSuccessHandler(
         val userEmail = email ?: ""
         val userName = name ?: userEmail
 
-        val redirectUrl = UriComponentsBuilder.fromUriString("$frontendBaseUrl/dashboard")
+        val redirectUrl = UriComponentsBuilder.fromUriString("$frontendBaseUrl/orders")
             .queryParam("email", userEmail)
             .queryParam("name", userName)
             .build()

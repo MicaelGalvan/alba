@@ -4,9 +4,10 @@ import com.orders.alba.app.orders.domain.Order
 import com.orders.alba.app.orders.domain.OrderFilter
 import com.orders.alba.app.orders.domain.OrderId
 import com.orders.alba.app.orders.domain.OrderRepository
+import com.orders.alba.app.orders.domain.PageRequest as DomainPageRequest
+import com.orders.alba.app.orders.domain.PageResult
 import com.orders.alba.app.orders.infrastructure.entity.OrderJpaEntity
 import com.orders.alba.app.orders.infrastructure.repository.OrderJpaRepository
-import org.springframework.data.domain.Page
 import org.springframework.data.domain.PageImpl
 import org.springframework.data.domain.Pageable
 import org.springframework.stereotype.Component
@@ -33,27 +34,29 @@ class OrderRepositoryAdapter(
         return jpaRepository.findByFilters(
             from = filter.from,
             to = filter.to,
-            status = filter.status,
-            paymentStatus = filter.paymentStatus,
+            statusStr = filter.status?.name,
+            paymentStatusStr = filter.paymentStatus?.name,
             queryPattern = queryPattern,
             pageable = Pageable.ofSize(Int.MAX_VALUE)
         ).content.map { it.toDomain() }
     }
 
-    override fun findByFiltersPaginated(filter: OrderFilter, pageable: Pageable): Page<Order> {
+    override fun findByFiltersPaginated(filter: OrderFilter, pageRequest: DomainPageRequest): PageResult<Order> {
         val queryPattern = filter.query?.let { "%${it.lowercase()}%" }
+        val pageable = org.springframework.data.domain.PageRequest.of(pageRequest.page, pageRequest.size)
         val page = jpaRepository.findByFilters(
             from = filter.from,
             to = filter.to,
-            status = filter.status,
-            paymentStatus = filter.paymentStatus,
+            statusStr = filter.status?.name,
+            paymentStatusStr = filter.paymentStatus?.name,
             queryPattern = queryPattern,
             pageable = pageable
         )
-        return PageImpl(
-            page.content.map { it.toDomain() },
-            pageable,
-            page.totalElements
+        return PageResult(
+            content = page.content.map { it.toDomain() },
+            totalCount = page.totalElements,
+            page = pageRequest.page,
+            size = pageRequest.size
         )
     }
 
@@ -61,8 +64,8 @@ class OrderRepositoryAdapter(
         return jpaRepository.findByFilters(
             from = from,
             to = to,
-            status = null,
-            paymentStatus = null,
+            statusStr = null,
+            paymentStatusStr = null,
             queryPattern = null,
             pageable = Pageable.ofSize(Int.MAX_VALUE)
         ).content.map { it.toDomain() }

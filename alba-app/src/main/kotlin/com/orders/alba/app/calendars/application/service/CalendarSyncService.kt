@@ -10,7 +10,7 @@ import java.time.format.DateTimeFormatter
 @Service
 class CalendarSyncService(
     private val linkedCalendarRepository: LinkedCalendarRepository,
-    private val calendarLinkService: CalendarLinkService,
+    private val tokenDecryptionService: TokenDecryptionService,
     private val googleCalendarClient: GoogleCalendarClient
 ) {
 
@@ -40,8 +40,8 @@ class CalendarSyncService(
 
         for (calendar in allCalendars) {
             try {
-                val accessToken = calendarLinkService.getDecryptedAccessToken(calendar.id)
-                
+                val accessToken = tokenDecryptionService.getDecryptedAccessToken(calendar.id)
+
                 // Check if event already exists for this order
                 val existingEvents = googleCalendarClient.listEventsByOrderId(
                     calendar.calendarId, accessToken, order.id.value
@@ -80,7 +80,7 @@ class CalendarSyncService(
 
         for (calendar in allCalendars) {
             try {
-                val accessToken = calendarLinkService.getDecryptedAccessToken(calendar.id)
+                val accessToken = tokenDecryptionService.getDecryptedAccessToken(calendar.id)
                 val events = googleCalendarClient.listEventsByOrderId(
                     calendar.calendarId, accessToken, orderId
                 )
@@ -101,10 +101,7 @@ class CalendarSyncService(
 
     private fun buildSummary(order: Order): String {
         val deliveryLabel = order.deliveryType.label
-        val paymentLabel = when (order.paymentStatus) {
-            PaymentStatus.DEPOSIT_PAID -> order.paymentStatus.label.replace("${0}", "\$${order.balanceAmount}")
-            else -> order.paymentStatus.label
-        }
+        val paymentLabel = order.paymentStatus.labelWithBalance(order.balanceAmount)
         return "[$deliveryLabel] ${order.title} - ${order.customerName} ($paymentLabel)"
     }
 

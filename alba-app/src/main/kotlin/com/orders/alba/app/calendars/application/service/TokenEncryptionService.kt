@@ -13,11 +13,11 @@ class TokenEncryptionService(
     @Value("\${alba.encryption.key}") private val encryptionKeyBase64: String
 ) {
 
-    private val cipher = Cipher.getInstance("AES/GCM/NoPadding")
     private val key = SecretKeySpec(Base64.getDecoder().decode(encryptionKeyBase64), "AES")
     private val secureRandom = SecureRandom()
 
     fun encrypt(plainText: String): String {
+        val cipher = Cipher.getInstance("AES/GCM/NoPadding")
         val iv = ByteArray(12).apply { secureRandom.nextBytes(this) }
         cipher.init(Cipher.ENCRYPT_MODE, key, GCMParameterSpec(128, iv))
         val encrypted = cipher.doFinal(plainText.toByteArray(Charsets.UTF_8))
@@ -29,6 +29,7 @@ class TokenEncryptionService(
     }
 
     fun decrypt(encryptedText: String): String {
+        val cipher = Cipher.getInstance("AES/GCM/NoPadding")
         val combined = Base64.getDecoder().decode(encryptedText)
         val iv = combined.copyOfRange(0, 12)
         val encrypted = combined.copyOfRange(12, combined.size)

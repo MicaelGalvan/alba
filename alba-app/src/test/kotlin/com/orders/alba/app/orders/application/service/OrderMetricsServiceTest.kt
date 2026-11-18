@@ -55,7 +55,7 @@ class OrderMetricsServiceTest {
     }
 
     @Test
-    fun `getSummary counts PENDING and IN_PROGRESS as pending`() {
+    fun `getSummary counts PENDING, IN_PROGRESS and READY as pending`() {
         val orders = listOf(
             createOrder(id = "1", status = OrderStatus.PENDING),
             createOrder(id = "2", status = OrderStatus.IN_PROGRESS),
@@ -66,7 +66,7 @@ class OrderMetricsServiceTest {
 
         val summary = service.getSummary()
 
-        assertEquals(2, summary.pendingCount)
+        assertEquals(3, summary.pendingCount)
     }
 
     @Test

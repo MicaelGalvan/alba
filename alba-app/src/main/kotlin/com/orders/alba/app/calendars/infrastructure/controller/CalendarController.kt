@@ -1,6 +1,5 @@
 package com.orders.alba.app.calendars.infrastructure.controller
 
-import com.orders.alba.app.auth.infrastructure.config.UserEmailFilter
 import com.orders.alba.app.calendars.application.dto.LinkedCalendarResponse
 import com.orders.alba.app.calendars.application.service.CalendarLinkService
 import com.orders.alba.app.calendars.domain.LinkedCalendarId
@@ -8,6 +7,8 @@ import jakarta.servlet.http.HttpServletRequest
 import jakarta.servlet.http.HttpServletResponse
 import org.springframework.http.HttpStatus
 import org.springframework.http.ResponseEntity
+import org.springframework.security.core.context.SecurityContextHolder
+import org.springframework.security.oauth2.core.user.OAuth2User
 import org.springframework.web.bind.annotation.*
 import java.net.URI
 
@@ -18,19 +19,16 @@ class CalendarController(
 ) {
 
     @GetMapping
-    fun listCalendars(request: HttpServletRequest): List<LinkedCalendarResponse> {
-        val userId = request.getAttribute(UserEmailFilter.USER_EMAIL_HEADER) as? String
-            ?: throw SecurityException("User email required")
+    fun listCalendars(): List<LinkedCalendarResponse> {
+        val userId = getCurrentUserEmail()
         return calendarLinkService.listCalendars(userId)
     }
 
     @PostMapping("/link")
     fun linkCalendar(
-        request: HttpServletRequest,
         response: HttpServletResponse
     ): ResponseEntity<Map<String, String>> {
-        val userId = request.getAttribute(UserEmailFilter.USER_EMAIL_HEADER) as? String
-            ?: throw SecurityException("User email required")
+        val userId = getCurrentUserEmail()
         val (authUrl, state) = calendarLinkService.getAuthorizationUrl(userId)
         // Store state in cookie for callback validation
         val stateCookie = jakarta.servlet.http.Cookie("oauth2_state", state)
@@ -47,11 +45,9 @@ class CalendarController(
     @GetMapping("/callback")
     fun callback(
         @RequestParam code: String,
-        @RequestParam state: String? = null,
-        request: HttpServletRequest
+        @RequestParam state: String? = null
     ): ResponseEntity<LinkedCalendarResponse> {
-        val userId = request.getAttribute(UserEmailFilter.USER_EMAIL_HEADER) as? String
-            ?: throw SecurityException("User email required")
+        val userId = getCurrentUserEmail()
 
         // Validate OAuth2 state parameter to prevent CSRF
         if (!calendarLinkService.validateState(state, userId)) {
@@ -63,12 +59,18 @@ class CalendarController(
     }
 
     @DeleteMapping("/{id}")
-    fun unlinkCalendar(
-        @PathVariable id: String,
-        request: HttpServletRequest
-    ) {
-        val userId = request.getAttribute(UserEmailFilter.USER_EMAIL_HEADER) as? String
-            ?: throw SecurityException("User email required")
+    fun unlinkCalendar(@PathVariable id: String) {
+        val userId = getCurrentUserEmail()
         calendarLinkService.unlinkCalendar(LinkedCalendarId(id), userId)
+    }
+
+    private fun getCurrentUserEmail(): String {
+        val principal = SecurityContextHolder.getContext().authentication?.principal
+        return when (principal) {
+            is OAuth2User -> (principal.getAttribute("email") as? String)
+                ?: throw SecurityException("User email required")
+            is String -> principal
+            else -> throw SecurityException("User email required")
+        }
     }
 }

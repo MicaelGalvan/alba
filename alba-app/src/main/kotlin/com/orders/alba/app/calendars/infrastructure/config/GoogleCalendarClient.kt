@@ -8,14 +8,11 @@ import com.google.api.client.util.DateTime
 import com.google.api.services.calendar.Calendar
 import com.google.api.services.calendar.model.Event
 import com.orders.alba.app.calendars.domain.CalendarSyncException
-import org.springframework.core.ParameterizedTypeReference
-import org.springframework.http.HttpEntity
-import org.springframework.http.HttpHeaders
-import org.springframework.http.HttpMethod
 import org.springframework.http.MediaType
 import org.springframework.stereotype.Component
-import org.springframework.web.client.RestTemplate
-import java.util.Collections
+import org.springframework.web.client.RestClient
+import java.net.URLEncoder
+import java.nio.charset.StandardCharsets
 
 @Component
 class GoogleCalendarClient(
@@ -24,7 +21,7 @@ class GoogleCalendarClient(
 
     private val httpTransport = NetHttpTransport()
     private val jsonFactory = GsonFactory()
-    private val restTemplate = RestTemplate()
+    private val restClient = RestClient.create()
 
     private val scopes = listOf("https://www.googleapis.com/auth/calendar")
 
@@ -33,8 +30,8 @@ class GoogleCalendarClient(
         return "https://accounts.google.com/o/oauth2/v2/auth" +
             "?response_type=code" +
             "&client_id=${config.clientId}" +
-            "&redirect_uri=${java.net.URLEncoder.encode(config.redirectUri, Charsets.UTF_8)}" +
-            "&scope=${java.net.URLEncoder.encode(scopes.joinToString(" "), Charsets.UTF_8)}" +
+            "&redirect_uri=${URLEncoder.encode(config.redirectUri, StandardCharsets.UTF_8)}" +
+            "&scope=${URLEncoder.encode(scopes.joinToString(" "), StandardCharsets.UTF_8)}" +
             "&access_type=offline" +
             "&prompt=consent" +
             "&state=$state"
@@ -49,40 +46,34 @@ class GoogleCalendarClient(
     )
 
     fun exchangeCodeForTokens(code: String): OAuthTokenResponse {
-        val headers = HttpHeaders().apply {
-            contentType = MediaType.APPLICATION_FORM_URLENCODED
-        }
         val body = "code=$code" +
             "&client_id=${config.clientId}" +
             "&client_secret=${config.clientSecret}" +
             "&redirect_uri=${config.redirectUri}" +
             "&grant_type=authorization_code"
-        val entity = HttpEntity<String>(body, headers)
 
-        return restTemplate.exchange(
-            "https://oauth2.googleapis.com/token",
-            HttpMethod.POST,
-            entity,
-            OAuthTokenResponse::class.java
-        ).body ?: throw CalendarSyncException("Failed to exchange code for tokens")
+        return restClient.post()
+            .uri("https://oauth2.googleapis.com/token")
+            .contentType(MediaType.APPLICATION_FORM_URLENCODED)
+            .body(body)
+            .retrieve()
+            .body(OAuthTokenResponse::class.java)
+            ?: throw CalendarSyncException("Failed to exchange code for tokens")
     }
 
     fun refreshToken(refreshTokenValue: String): OAuthTokenResponse {
-        val headers = HttpHeaders().apply {
-            contentType = MediaType.APPLICATION_FORM_URLENCODED
-        }
         val body = "refresh_token=$refreshTokenValue" +
             "&client_id=${config.clientId}" +
             "&client_secret=${config.clientSecret}" +
             "&grant_type=refresh_token"
-        val entity = HttpEntity<String>(body, headers)
 
-        return restTemplate.exchange(
-            "https://oauth2.googleapis.com/token",
-            HttpMethod.POST,
-            entity,
-            OAuthTokenResponse::class.java
-        ).body ?: throw CalendarSyncException("Failed to refresh token")
+        return restClient.post()
+            .uri("https://oauth2.googleapis.com/token")
+            .contentType(MediaType.APPLICATION_FORM_URLENCODED)
+            .body(body)
+            .retrieve()
+            .body(OAuthTokenResponse::class.java)
+            ?: throw CalendarSyncException("Failed to refresh token")
     }
 
     fun createEvent(calendarId: String, accessToken: String, event: Event): Event {
@@ -160,7 +151,7 @@ class GoogleCalendarClient(
             .setColorId(colorId)
             .setExtendedProperties(
                 Event.ExtendedProperties().setPrivate(
-                    Collections.singletonMap("order_id", orderId)
+                    mapOf("order_id" to orderId)
                 )
             )
     }

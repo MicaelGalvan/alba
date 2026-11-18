@@ -7,6 +7,7 @@ import com.orders.alba.app.orders.application.dto.CreateOrderRequest
 import com.orders.alba.app.orders.application.dto.OrderResponse
 import com.orders.alba.app.orders.application.dto.PaginatedOrderResponse
 import com.orders.alba.app.orders.application.dto.PatchOrderStatusRequest
+import com.orders.alba.app.orders.application.dto.PatchPaymentStatusRequest
 import com.orders.alba.app.orders.application.dto.QuickOrderRequest
 import com.orders.alba.app.orders.application.dto.UpdateOrderRequest
 import com.orders.alba.app.orders.domain.DeliveryType
@@ -20,13 +21,13 @@ import com.orders.alba.app.calendars.application.service.CalendarSyncService
 import com.orders.alba.core.exception.BusinessException
 import com.orders.alba.core.util.IdGenerator
 import org.slf4j.LoggerFactory
-import org.springframework.data.domain.PageRequest
-import org.springframework.data.domain.Sort
 import org.springframework.stereotype.Service
+import org.springframework.transaction.annotation.Transactional
 import java.math.BigDecimal
 import java.time.OffsetDateTime
 
 @Service
+@Transactional
 class OrderService(
     private val orderRepository: OrderRepository,
     private val clientRepository: ClientRepository,
@@ -100,6 +101,7 @@ class OrderService(
         return toResponse(saved)
     }
 
+    @Transactional(readOnly = true)
     fun getById(id: String): OrderResponse {
         val order = orderRepository.findById(OrderId(id))
             ?: throw BusinessException("Order not found: $id", "ORDER_NOT_FOUND")
@@ -147,6 +149,7 @@ class OrderService(
         return toResponse(saved)
     }
 
+    @Transactional(readOnly = true)
     fun list(
         from: OffsetDateTime? = null,
         to: OffsetDateTime? = null,
@@ -163,15 +166,27 @@ class OrderService(
             paymentStatus = paymentStatus,
             query = query
         )
-        val pageable = PageRequest.of(page, size, Sort.by("delivery_at").ascending())
-        val paged = orderRepository.findByFiltersPaginated(filter, pageable)
-        val totalPages = if (size > 0) (paged.totalElements + size - 1) / size else 1
+        val pageRequest = com.orders.alba.app.orders.domain.PageRequest(page, size)
+        val paged = orderRepository.findByFiltersPaginated(filter, pageRequest)
+        // Batch-load clients to avoid N+1 queries
+        val customerIds = paged.content.map { it.customerId }.toSet()
+        val clientsMap = if (customerIds.isNotEmpty()) {
+            customerIds.associateWith { customerId ->
+                try {
+                    clientRepository.findById(ClientId(customerId))?.phone
+                } catch (e: Exception) {
+                    null
+                }
+            }.mapValues { it.value ?: "" } as Map<String, String>
+        } else {
+            emptyMap<String, String>()
+        }
         return PaginatedOrderResponse(
-            content = paged.content.map(::toResponse),
-            totalCount = paged.totalElements.toInt(),
+            content = paged.content.map { toResponse(it, clientsMap) },
+            totalCount = paged.totalCount.toInt(),
             page = page,
             size = size,
-            totalPages = totalPages.toInt()
+            totalPages = paged.totalPages
         )
     }
 
@@ -226,6 +241,26 @@ class OrderService(
         return toResponse(saved)
     }
 
+    fun patchPaymentStatus(id: String, request: PatchPaymentStatusRequest): OrderResponse {
+        val existing = orderRepository.findById(OrderId(id))
+            ?: throw BusinessException("Order not found: $id", "ORDER_NOT_FOUND")
+        if (existing.status == OrderStatus.CANCELLED) {
+            throw BusinessException("Cannot update payment of a cancelled order", "ORDER_CANCELLED")
+        }
+        val updated = existing.copy(
+            paymentStatus = request.paymentStatus,
+            depositAmount = if (request.paymentStatus == PaymentStatus.PAID) existing.totalAmount else existing.depositAmount,
+            updatedAt = OffsetDateTime.now()
+        )
+        val saved = orderRepository.save(updated)
+        try {
+            calendarSyncService.syncOrder(saved)
+        } catch (e: Exception) {
+            log.warn("Failed to sync order to calendar: {}", e.message)
+        }
+        return toResponse(saved)
+    }
+
     fun cancel(id: String): OrderResponse {
         val existing = orderRepository.findById(OrderId(id))
             ?: throw BusinessException("Order not found: $id", "ORDER_NOT_FOUND")
@@ -240,7 +275,7 @@ class OrderService(
         try {
             calendarSyncService.deleteOrderEvents(id)
         } catch (e: Exception) {
-            log.warn("Failed to delete order from calendar: {}", e.message)
+            log.error("Failed to delete order from calendar: {}", e.message, e)
         }
         return toResponse(saved)
     }
@@ -264,9 +299,9 @@ class OrderService(
         }
     }
 
-    private fun toResponse(order: Order): OrderResponse {
-        val customerPhone = try {
-            clientRepository.findById(com.orders.alba.app.clients.domain.ClientId(order.customerId))?.phone
+    private fun toResponse(order: Order, clientsMap: Map<String, String>? = null): OrderResponse {
+        val customerPhone = clientsMap?.get(order.customerId)?.takeIf { it.isNotEmpty() } ?: try {
+            clientRepository.findById(ClientId(order.customerId))?.phone
         } catch (e: Exception) {
             null
         }

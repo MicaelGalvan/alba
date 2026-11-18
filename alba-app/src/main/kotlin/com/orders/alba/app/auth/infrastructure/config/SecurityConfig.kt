@@ -5,17 +5,14 @@ import org.springframework.beans.factory.annotation.Value
 import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Configuration
 import org.springframework.security.config.annotation.web.builders.HttpSecurity
-import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity
 import org.springframework.security.config.http.SessionCreationPolicy
 import org.springframework.security.web.SecurityFilterChain
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter
 
 @Configuration
-@EnableWebSecurity
 class SecurityConfig(
     private val authService: AuthService,
     private val oAuth2LoginSuccessHandler: OAuth2LoginSuccessHandler,
-    private val userEmailFilter: UserEmailFilter,
     private val rateLimitFilter: RateLimitFilter,
     @Value("\${alba.dev-login.email:}")
     private val devLoginEmail: String
@@ -24,12 +21,6 @@ class SecurityConfig(
     @Bean
     fun securityFilterChain(http: HttpSecurity): SecurityFilterChain {
         http
-            .csrf { csrf ->
-                csrf.disable()
-                // CSRF is disabled because the app uses OAuth2 token-based authentication
-                // with httpOnly cookies for session management.
-                // OAuth2 state parameter is validated in the CalendarController callback.
-            }
             .sessionManagement { it.sessionCreationPolicy(SessionCreationPolicy.IF_REQUIRED) }
             .authorizeHttpRequests { auth ->
                 auth
@@ -39,7 +30,6 @@ class SecurityConfig(
                     .anyRequest().authenticated()
             }
             .addFilterBefore(rateLimitFilter, UsernamePasswordAuthenticationFilter::class.java)
-            .addFilterBefore(userEmailFilter, UsernamePasswordAuthenticationFilter::class.java)
             .logout { logout ->
                 logout.logoutSuccessUrl("/login")
             }

@@ -17,13 +17,13 @@ import java.util.UUID
 class CalendarSyncServiceTest {
 
     private val linkedCalendarRepository: LinkedCalendarRepository = mockk()
-    private val calendarLinkService: CalendarLinkService = mockk()
+    private val tokenDecryptionService: TokenDecryptionService = mockk()
     private val googleCalendarClient: GoogleCalendarClient = mockk()
     private lateinit var service: CalendarSyncService
 
     @BeforeEach
     fun setup() {
-        service = CalendarSyncService(linkedCalendarRepository, calendarLinkService, googleCalendarClient)
+        service = CalendarSyncService(linkedCalendarRepository, tokenDecryptionService, googleCalendarClient)
         clearAllMocks()
     }
 
@@ -83,7 +83,7 @@ class CalendarSyncServiceTest {
     fun `syncOrder creates event for each linked calendar`() {
         val calendar = createCalendar()
         every { linkedCalendarRepository.findAll() } returns listOf(calendar)
-        every { calendarLinkService.getDecryptedAccessToken(calendar.id) } returns "access-token"
+        every { tokenDecryptionService.getDecryptedAccessToken(calendar.id) } returns "access-token"
         every { googleCalendarClient.listEventsByOrderId(any(), any(), any()) } returns emptyList()
         every { googleCalendarClient.buildOrderEvent(any(), any(), any(), any(), any(), any()) } returns Event()
         every { googleCalendarClient.createEvent(any(), any(), any()) } returns Event()
@@ -99,7 +99,7 @@ class CalendarSyncServiceTest {
         val calendar = createCalendar()
         val existingEvent = Event().setId("event-1")
         every { linkedCalendarRepository.findAll() } returns listOf(calendar)
-        every { calendarLinkService.getDecryptedAccessToken(calendar.id) } returns "access-token"
+        every { tokenDecryptionService.getDecryptedAccessToken(calendar.id) } returns "access-token"
         every { googleCalendarClient.listEventsByOrderId(any(), any(), any()) } returns listOf(existingEvent)
         every { googleCalendarClient.buildOrderEvent(any(), any(), any(), any(), any(), any()) } returns Event()
         every { googleCalendarClient.updateEvent(any(), any(), any(), any()) } returns Event()
@@ -115,7 +115,7 @@ class CalendarSyncServiceTest {
     fun `syncOrder handles calendar API failure gracefully`() {
         val calendar = createCalendar()
         every { linkedCalendarRepository.findAll() } returns listOf(calendar)
-        every { calendarLinkService.getDecryptedAccessToken(calendar.id) } returns "access-token"
+        every { tokenDecryptionService.getDecryptedAccessToken(calendar.id) } returns "access-token"
         every { googleCalendarClient.listEventsByOrderId(any(), any(), any()) } throws RuntimeException("API error")
         every { googleCalendarClient.buildOrderEvent(any(), any(), any(), any(), any(), any()) } returns Event()
 
@@ -139,7 +139,7 @@ class CalendarSyncServiceTest {
         val calendar = createCalendar()
         val existingEvent = Event().setId("event-1")
         every { linkedCalendarRepository.findAll() } returns listOf(calendar)
-        every { calendarLinkService.getDecryptedAccessToken(calendar.id) } returns "access-token"
+        every { tokenDecryptionService.getDecryptedAccessToken(calendar.id) } returns "access-token"
         every { googleCalendarClient.listEventsByOrderId(any(), any(), "order-1") } returns listOf(existingEvent)
         every { googleCalendarClient.deleteEvent(any(), any(), any()) } just runs
 
@@ -152,7 +152,7 @@ class CalendarSyncServiceTest {
     fun `deleteOrderEvents handles calendar API failure gracefully`() {
         val calendar = createCalendar()
         every { linkedCalendarRepository.findAll() } returns listOf(calendar)
-        every { calendarLinkService.getDecryptedAccessToken(calendar.id) } returns "access-token"
+        every { tokenDecryptionService.getDecryptedAccessToken(calendar.id) } returns "access-token"
         every { googleCalendarClient.listEventsByOrderId(any(), any(), any()) } throws RuntimeException("API error")
 
         assertDoesNotThrow { service.deleteOrderEvents("order-1") }

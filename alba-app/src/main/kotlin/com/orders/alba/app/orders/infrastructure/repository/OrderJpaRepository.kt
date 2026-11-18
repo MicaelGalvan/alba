@@ -1,7 +1,5 @@
 package com.orders.alba.app.orders.infrastructure.repository
 
-import com.orders.alba.app.orders.domain.OrderStatus
-import com.orders.alba.app.orders.domain.PaymentStatus
 import com.orders.alba.app.orders.infrastructure.entity.OrderJpaEntity
 import org.springframework.data.domain.Page
 import org.springframework.data.domain.Pageable
@@ -19,27 +17,27 @@ interface OrderJpaRepository : JpaRepository<OrderJpaEntity, UUID> {
         SELECT * FROM orders
         WHERE (CAST(:from AS timestamptz) IS NULL OR delivery_at >= CAST(:from AS timestamptz))
           AND (CAST(:to AS timestamptz) IS NULL OR delivery_at <= CAST(:to AS timestamptz))
-          AND (CAST(:status AS text) IS NULL OR status = CAST(:status AS text))
-          AND (CAST(:paymentStatus AS text) IS NULL OR payment_status = CAST(:paymentStatus AS text))
-          AND (CAST(:queryPattern AS text) IS NULL OR lower(title) LIKE CAST(:queryPattern AS text)
-                       OR lower(customer_name) LIKE CAST(:queryPattern AS text)
-                       OR lower(description) LIKE CAST(:queryPattern AS text))
+          AND (:statusStr IS NULL OR status = :statusStr)
+          AND (:paymentStatusStr IS NULL OR payment_status = :paymentStatusStr)
+          AND (:queryPattern IS NULL OR lower(title) LIKE :queryPattern
+                       OR lower(customer_name) LIKE :queryPattern
+                       OR lower(description) LIKE :queryPattern)
         ORDER BY delivery_at ASC
     """, nativeQuery = true, countQuery = """
         SELECT COUNT(*) FROM orders
         WHERE (CAST(:from AS timestamptz) IS NULL OR delivery_at >= CAST(:from AS timestamptz))
           AND (CAST(:to AS timestamptz) IS NULL OR delivery_at <= CAST(:to AS timestamptz))
-          AND (CAST(:status AS text) IS NULL OR status = CAST(:status AS text))
-          AND (CAST(:paymentStatus AS text) IS NULL OR payment_status = CAST(:paymentStatus AS text))
-          AND (CAST(:queryPattern AS text) IS NULL OR lower(title) LIKE CAST(:queryPattern AS text)
-                       OR lower(customer_name) LIKE CAST(:queryPattern AS text)
-                       OR lower(description) LIKE CAST(:queryPattern AS text))
+          AND (:statusStr IS NULL OR status = :statusStr)
+          AND (:paymentStatusStr IS NULL OR payment_status = :paymentStatusStr)
+          AND (:queryPattern IS NULL OR lower(title) LIKE :queryPattern
+                       OR lower(customer_name) LIKE :queryPattern
+                       OR lower(description) LIKE :queryPattern)
     """)
     fun findByFilters(
         @Param("from") from: OffsetDateTime?,
         @Param("to") to: OffsetDateTime?,
-        @Param("status") status: OrderStatus?,
-        @Param("paymentStatus") paymentStatus: PaymentStatus?,
+        @Param("statusStr") statusStr: String?,
+        @Param("paymentStatusStr") paymentStatusStr: String?,
         @Param("queryPattern") queryPattern: String?,
         pageable: Pageable
     ): Page<OrderJpaEntity>

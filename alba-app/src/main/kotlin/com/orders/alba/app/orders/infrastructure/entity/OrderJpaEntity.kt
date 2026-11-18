@@ -11,6 +11,7 @@ import jakarta.persistence.EnumType
 import jakarta.persistence.Enumerated
 import jakarta.persistence.Id
 import jakarta.persistence.Table
+import jakarta.persistence.Version
 import java.math.BigDecimal
 import java.time.OffsetDateTime
 import java.util.UUID
@@ -65,6 +66,9 @@ class OrderJpaEntity {
 
     @Column(name = "updated_at", nullable = false)
     var updatedAt: OffsetDateTime = OffsetDateTime.now()
+
+    @jakarta.persistence.Version
+    var version: Long = 0
 
     constructor()
 

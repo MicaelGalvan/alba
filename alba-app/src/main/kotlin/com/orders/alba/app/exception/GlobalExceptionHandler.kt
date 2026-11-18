@@ -42,7 +42,7 @@ class GlobalExceptionHandler {
         log.error("Internal server error", ex)
         return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(
             mapOf<String, String>(
-                "error" to "Internal server error: ${ex.message}",
+                "error" to "Internal server error",
                 "code" to "INTERNAL_ERROR"
             )
         )

@@ -1,11 +1,11 @@
 import { Routes, Route, Navigate, Link, useLocation } from 'react-router-dom'
-import { Dashboard } from './pages/Dashboard'
 import OrderForm from './pages/OrderForm'
+import OrdersList from './pages/OrdersList'
 import { CalendarView } from './components/CalendarView'
 import { Settings } from './pages/Settings'
 import { Clients } from './pages/Clients'
 import { ClientSummary } from './pages/ClientSummary'
-import { Calendar, Package, LayoutDashboard, Settings as SettingsIcon, Users, TrendingUp } from 'lucide-react'
+import { Calendar, Package, Settings as SettingsIcon, Users, TrendingUp } from 'lucide-react'
 import { colors } from './lib/colors'
 
 function CalendarPage() {
@@ -20,15 +20,15 @@ function CalendarPage() {
 function Navbar() {
   const location = useLocation()
   const allLinks = [
-    { to: '/', label: 'Inicio', icon: LayoutDashboard },
-    { to: '/calendar', label: 'Calendario', icon: Calendar },
     { to: '/orders', label: 'Pedidos', icon: Package },
+    { to: '/calendar', label: 'Calendario', icon: Calendar },
     { to: '/clients', label: 'Clientes', icon: Users },
     { to: '/clients/ranking', label: 'Ranking', icon: TrendingUp },
     { to: '/settings', label: 'Config', icon: SettingsIcon },
   ]
   // Mobile shows fewer items to avoid crowding
   const mobileLinks = allLinks.filter(l => !['/clients/ranking'].includes(l.to))
+  const firstRoute = allLinks[0]?.to ?? '/orders'
 
   return (
     <>
@@ -36,13 +36,13 @@ function Navbar() {
       <nav className="border-b bg-white/90 backdrop-blur shadow-sm sticky top-0 z-40">
         <div className="px-4 sm:px-6 lg:px-8">
           <div className="flex items-center justify-between h-14">
-            <Link to="/" className="flex items-center shrink-0">
+            <Link to={firstRoute} className="flex items-center shrink-0">
               <img src="/logo.png" alt="Alba Sin Gluten" className="h-10 w-10 sm:h-12 sm:w-12" />
             </Link>
             {/* Desktop links */}
             <div className="hidden sm:flex gap-1">
               {allLinks.map(({ to, label, icon: Icon }) => {
-                const isActive = location.pathname === to || (to === '/' && location.pathname === '')
+                const isActive = location.pathname === to || location.pathname.startsWith(to) || (to === firstRoute && location.pathname === '')
                 return (
                   <Link
                     key={to}
@@ -66,7 +66,7 @@ function Navbar() {
       <nav className="sm:hidden fixed bottom-0 left-0 right-0 z-50 border-t bg-white/95 backdrop-blur shadow-[0_-2px_10px_rgba(0,0,0,0.08)]">
         <div className="flex items-center justify-around h-14">
           {mobileLinks.map(({ to, label, icon: Icon }) => {
-            const isActive = location.pathname === to || location.pathname.startsWith(to) || (to === '/' && location.pathname === '')
+            const isActive = location.pathname === to || location.pathname.startsWith(to) || (to === firstRoute && location.pathname === '')
             return (
               <Link
                 key={to}
@@ -95,9 +95,9 @@ function App() {
       <Navbar />
       <main className="px-4 sm:px-6 lg:px-8 py-4 pb-20 sm:pb-6">
         <Routes>
-          <Route path="/" element={<Dashboard />} />
+          <Route path="/" element={<Navigate to="/orders" replace />} />
           <Route path="/calendar" element={<CalendarPage />} />
-          <Route path="/orders" element={<Dashboard />} />
+          <Route path="/orders" element={<OrdersList />} />
           <Route path="/orders/new" element={<OrderForm />} />
           <Route path="/orders/:id/edit" element={<OrderForm />} />
           <Route path="/clients" element={<Clients />} />

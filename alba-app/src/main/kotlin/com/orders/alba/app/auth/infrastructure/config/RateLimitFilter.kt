@@ -26,12 +26,12 @@ class RateLimitFilter : OncePerRequestFilter() {
         private const val WINDOW_MS = 60_000L
     }
 
-    // IP -> list of request timestamps
+    // IP -> request counter with atomic operations
     private val requestCounts = ConcurrentHashMap<String, RequestCounter>()
 
     private data class RequestCounter(
         val count: AtomicInteger = AtomicInteger(0),
-        var windowStart: Long = System.currentTimeMillis()
+        @Volatile var windowStart: Long = System.currentTimeMillis()
     )
 
     override fun doFilterInternal(
@@ -46,20 +46,20 @@ class RateLimitFilter : OncePerRequestFilter() {
         }
 
         val clientIp = request.remoteAddr
-
         val now = System.currentTimeMillis()
-        val counter = requestCounts.computeIfAbsent(clientIp) { RequestCounter() }
 
-        // Reset window if expired
-        if (now - counter.windowStart > WINDOW_MS) {
-            counter.count.set(1)
-            counter.windowStart = now
-            filterChain.doFilter(request, response)
-            return
-        }
+        val counter = requestCounts.compute(clientIp) { _, existing ->
+            if (existing == null || now - existing.windowStart > WINDOW_MS) {
+                RequestCounter(AtomicInteger(1), now)
+            } else if (existing.count.incrementAndGet() > MAX_REQUESTS) {
+                existing
+            } else {
+                existing
+            }
+        }!!
 
         // Check rate limit
-        if (counter.count.incrementAndGet() > MAX_REQUESTS) {
+        if (counter.count.get() > MAX_REQUESTS) {
             log.warn("Rate limit exceeded for IP: $clientIp")
             response.status = HttpStatus.TOO_MANY_REQUESTS.value()
             response.contentType = "application/json"

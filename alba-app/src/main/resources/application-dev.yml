@@ -3,9 +3,9 @@
 
 spring:
   datasource:
-    url: jdbc:postgresql://localhost:5432/alba
-    username: alba
-    password: alba
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/alba}
+    username: ${DB_USERNAME:alba}
+    password: ${DB_PASSWORD:}
 
   security:
     oauth2:
@@ -20,7 +20,9 @@ alba:
   dev-login:
     email: ${ALBA_DEV_LOGIN_EMAIL:micael@test.com}
   encryption:
-    key: ${ALBA_ENCRYPTION_KEY:usup0LPpNxMl8+WXWBXcbNmGBB+S/4pSUi11fMEmdgs=}
+    key: ${ALBA_ENCRYPTION_KEY:}
+  frontend:
+    base-url: ${ALBA_FRONTEND_BASE_URL:http://localhost:5173}
   google-calendar:
     client-id: ${GOOGLE_CALENDAR_CLIENT_ID:dev-placeholder}
     client-secret: ${GOOGLE_CALENDAR_CLIENT_SECRET:dev-placeholder}

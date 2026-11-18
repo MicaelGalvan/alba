@@ -8,6 +8,7 @@ import com.orders.alba.app.orders.application.dto.OrderResponse
 import com.orders.alba.app.orders.application.dto.OrderSummaryResponse
 import com.orders.alba.app.orders.application.dto.PaginatedOrderResponse
 import com.orders.alba.app.orders.application.dto.PatchOrderStatusRequest
+import com.orders.alba.app.orders.application.dto.PatchPaymentStatusRequest
 import com.orders.alba.app.orders.application.dto.QuickOrderRequest
 import com.orders.alba.app.orders.application.dto.UpdateOrderRequest
 import com.orders.alba.app.orders.application.service.OrderCalendarService
@@ -170,6 +171,14 @@ class OrderController(
         @Valid @RequestBody request: PatchOrderStatusRequest
     ): OrderResponse {
         return orderService.patchStatus(id, request)
+    }
+
+    @PatchMapping("/{id}/payment")
+    fun patchPayment(
+        @PathVariable id: String,
+        @Valid @RequestBody request: PatchPaymentStatusRequest
+    ): OrderResponse {
+        return orderService.patchPaymentStatus(id, request)
     }
 
     @PatchMapping("/{id}/cancel")

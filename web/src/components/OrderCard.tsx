@@ -3,7 +3,7 @@ import { Card, CardContent, CardHeader } from './ui/card'
 import { Button } from './ui/button'
 import { OrderStatusBadge } from './OrderStatusBadge'
 import { OrderPaymentBadge } from './OrderPaymentBadge'
-import { patchOrderStatus, cancelOrder, deleteOrder } from '../services/api'
+import { patchOrderStatus, cancelOrder, deleteOrder, patchPaymentStatus } from '../services/api'
 import { orderStatusLabels } from '../types/order'
 import type { Order } from '../types/order'
 import { Truck, Package, ChevronRight, Trash2, Ban, Phone, MapPin } from 'lucide-react'
@@ -11,7 +11,7 @@ import { colors } from '../lib/colors'
 
 interface OrderCardProps {
   order: Order
-  onRefresh?: () => void
+  onRefresh?: () => Promise<void>
 }
 
 const nextStatusMap: Record<string, string> = {
@@ -42,6 +42,11 @@ export function OrderCard({ order, onRefresh }: OrderCardProps) {
       await deleteOrder(order.id)
       onRefresh?.()
     }
+  }
+
+  const handleMarkAsPaid = async () => {
+    await patchPaymentStatus(order.id, 'PAID')
+    await onRefresh?.()
   }
 
   const deliveryAt = new Date(order.deliveryAt)
@@ -89,6 +94,20 @@ export function OrderCard({ order, onRefresh }: OrderCardProps) {
             )}
           </div>
           <div className="flex gap-2 flex-wrap">
+            {order.paymentStatus !== 'PAID' && order.balanceAmount > 0 && (
+              <Button
+                variant="outline"
+                size="sm"
+                className="h-9 px-3 text-xs"
+                onClick={handleMarkAsPaid}
+                style={{ color: '#2e7d32', borderColor: '#2e7d32' }}
+                onMouseEnter={e => { e.currentTarget.style.color = '#1b5e20'; e.currentTarget.style.borderColor = '#1b5e20'; }}
+                onMouseLeave={e => { e.currentTarget.style.color = '#2e7d32'; e.currentTarget.style.borderColor = '#2e7d32'; }}
+                title="Marcar como pagado"
+              >
+                💰 Pagado
+              </Button>
+            )}
             {order.customerPhone && (
               <a
                 href={`https://wa.me/${order.customerPhone.replace(/[^0-9]/g, '')}`}

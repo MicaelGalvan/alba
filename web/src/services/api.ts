@@ -1,5 +1,5 @@
 import axios from 'axios'
-import type { Order, OrderSummary, OrderCalendarEvent, ClientSuggestion, PaginatedOrders, ClientPurchaseHistory, ClientSummary } from '../types/order'
+import type { Order, OrderSummary, OrderCalendarEvent, ClientSuggestion, PaginatedOrders, ClientPurchaseHistory, ClientSummary, CreateOrderRequest, UpdateOrderRequest } from '../types/order'
 
 export interface LinkedCalendar {
   id: string
@@ -16,6 +16,22 @@ const api = axios.create({
   },
 })
 
+// Response interceptor for global error handling
+api.interceptors.response.use(
+  response => response,
+  error => {
+    if (error.response?.status === 401) {
+      // Redirect to login on unauthorized
+      window.location.href = '/login'
+    } else if (error.response?.status === 403) {
+      console.error('Forbidden access:', error.config?.url)
+    } else if (error.response?.status === 500) {
+      console.error('Server error:', error.config?.url)
+    }
+    return Promise.reject(error)
+  }
+)
+
 // Orders
 export const getOrders = (params?: Record<string, string>) =>
   api.get<PaginatedOrders>('/orders', { params }).then(r => r.data)
@@ -26,17 +42,20 @@ export const getOrderSummary = (params?: Record<string, string>) =>
 export const getCalendarEvents = (params?: Record<string, string>) =>
   api.get<OrderCalendarEvent[]>('/orders/calendar', { params }).then(r => r.data)
 
-export const createOrder = (data: unknown) =>
+export const createOrder = (data: CreateOrderRequest) =>
   api.post<Order>('/orders', data).then(r => r.data)
 
-export const createQuickOrder = (data: unknown) =>
+export const createQuickOrder = (data: Partial<CreateOrderRequest> & { title?: string }) =>
   api.post<Order>('/orders/quick', data).then(r => r.data)
 
-export const updateOrder = (id: string, data: unknown) =>
+export const updateOrder = (id: string, data: UpdateOrderRequest) =>
   api.put<Order>(`/orders/${id}`, data).then(r => r.data)
 
 export const patchOrderStatus = (id: string, status: string) =>
   api.patch<Order>(`/orders/${id}/status`, { status }).then(r => r.data)
+
+export const patchPaymentStatus = (id: string, paymentStatus: string) =>
+  api.patch<Order>(`/orders/${id}/payment`, { paymentStatus }).then(r => r.data)
 
 export const cancelOrder = (id: string) =>
   api.patch<Order>(`/orders/${id}/cancel`).then(r => r.data)

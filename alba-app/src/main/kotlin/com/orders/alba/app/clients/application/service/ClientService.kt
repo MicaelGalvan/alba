@@ -11,9 +11,11 @@ import com.orders.alba.app.clients.domain.ClientRepository
 import com.orders.alba.app.orders.domain.OrderRepository
 import com.orders.alba.core.exception.BusinessException
 import org.springframework.stereotype.Service
+import org.springframework.transaction.annotation.Transactional
 import java.time.OffsetDateTime
 
 @Service
+@Transactional
 class ClientService(
     private val clientRepository: ClientRepository,
     private val orderRepository: OrderRepository
@@ -31,16 +33,19 @@ class ClientService(
         return toResponse(saved)
     }
 
+    @Transactional(readOnly = true)
     fun getById(id: String): ClientResponse {
         val client = clientRepository.findById(ClientId(id))
             ?: throw BusinessException("Client not found: $id", "CLIENT_NOT_FOUND")
         return toResponse(client)
     }
 
+    @Transactional(readOnly = true)
     fun list(): List<ClientResponse> {
         return clientRepository.findAll().map(::toResponse)
     }
 
+    @Transactional(readOnly = true)
     fun getSummary(): List<ClientSummaryResponse> {
         return clientRepository.findSummary().map { summary ->
             ClientSummaryResponse(
@@ -53,6 +58,7 @@ class ClientService(
         }
     }
 
+    @Transactional(readOnly = true)
     fun search(query: String): List<ClientResponse> {
         return clientRepository.findByNameContaining(query).map(::toResponse)
     }
@@ -84,6 +90,7 @@ class ClientService(
         clientRepository.deleteById(existing.id)
     }
 
+    @Transactional(readOnly = true)
     fun getPurchaseHistory(clientId: String): ClientPurchaseHistoryResponse {
         val client = clientRepository.findById(ClientId(clientId))
             ?: throw BusinessException("Client not found: $clientId", "CLIENT_NOT_FOUND")
