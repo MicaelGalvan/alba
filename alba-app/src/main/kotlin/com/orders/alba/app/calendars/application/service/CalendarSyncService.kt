@@ -25,7 +25,7 @@ class CalendarSyncService(
 
         val summary = buildSummary(order)
         val description = buildDescription(order)
-        val colorId = statusToColorId(order.status)
+        val colorId = order.status.googleColorId
         val startDateTime = order.deliveryAt.format(DateTimeFormatter.ISO_OFFSET_DATE_TIME)
         val endDateTime = order.deliveryAt.plusHours(1).format(DateTimeFormatter.ISO_OFFSET_DATE_TIME)
 
@@ -100,14 +100,10 @@ class CalendarSyncService(
     }
 
     private fun buildSummary(order: Order): String {
-        val deliveryLabel = when (order.deliveryType) {
-            DeliveryType.WITH_DELIVERY -> "CON ENVÍO"
-            DeliveryType.NO_DELIVERY -> "SIN ENVÍO"
-        }
+        val deliveryLabel = order.deliveryType.label
         val paymentLabel = when (order.paymentStatus) {
-            PaymentStatus.PAID -> "Pagado"
-            PaymentStatus.DEPOSIT_PAID -> "Resta \$$${order.balanceAmount}"
-            PaymentStatus.UNPAID -> "Sin seña"
+            PaymentStatus.DEPOSIT_PAID -> order.paymentStatus.label.replace("${0}", "\$${order.balanceAmount}")
+            else -> order.paymentStatus.label
         }
         return "[$deliveryLabel] ${order.title} - ${order.customerName} ($paymentLabel)"
     }
@@ -117,7 +113,7 @@ class CalendarSyncService(
             "Pedido: ${order.title}",
             "Cliente: ${order.customerName}",
             "Entrega: ${order.deliveryAt}",
-            "Tipo: ${if (order.deliveryType == DeliveryType.WITH_DELIVERY) "Con envío" else "Sin envío"}",
+            "Tipo: ${order.deliveryType.descriptionLabel}",
             "Total: \$${order.totalAmount}",
             "Depósito: \$${order.depositAmount}",
             "Saldo: \$${order.balanceAmount}",
@@ -128,13 +124,4 @@ class CalendarSyncService(
         return lines.joinToString("\n")
     }
 
-    private fun statusToColorId(status: OrderStatus): String {
-        return when (status) {
-            OrderStatus.PENDING -> "1"    // Gray
-            OrderStatus.IN_PROGRESS -> "2"  // Red
-            OrderStatus.READY -> "3"        // Green
-            OrderStatus.DELIVERED -> "4"    // Blue
-            OrderStatus.CANCELLED -> "9"    // Tan
-        }
-    }
 }

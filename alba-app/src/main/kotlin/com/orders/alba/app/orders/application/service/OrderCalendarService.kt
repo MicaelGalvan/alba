@@ -21,27 +21,17 @@ class OrderCalendarService(
         )
 
         return orders.map { order ->
-            val deliveryLabel = when (order.deliveryType) {
-                DeliveryType.WITH_DELIVERY -> "CON ENVÍO"
-                DeliveryType.NO_DELIVERY -> "SIN ENVÍO"
-            }
+            val deliveryLabel = order.deliveryType.label
 
             val paymentLabel = when (order.paymentStatus) {
-                PaymentStatus.PAID -> "Pagado"
-                PaymentStatus.DEPOSIT_PAID -> "Resta \$$${order.balanceAmount}"
-                PaymentStatus.UNPAID -> "Sin señar"
+                PaymentStatus.DEPOSIT_PAID -> order.paymentStatus.label.replace("${0}", "\$${order.balanceAmount}")
+                else -> order.paymentStatus.label
             }
 
             // Trim title to avoid overflowing calendar cells
             val title = "[$deliveryLabel] ${order.title.trim()} - ${order.customerName.trim()} ($paymentLabel)".take(80)
 
-            val color = when (order.status) {
-                OrderStatus.PENDING -> "#9ca3af"
-                OrderStatus.IN_PROGRESS -> "#3b82f6"
-                OrderStatus.READY -> "#22c55e"
-                OrderStatus.DELIVERED -> "#15803d"
-                OrderStatus.CANCELLED -> "#ef4444"
-            }
+            val color = order.status.color
 
             val formatter = DateTimeFormatter.ISO_OFFSET_DATE_TIME
             val end = order.deliveryAt.plusHours(1)
