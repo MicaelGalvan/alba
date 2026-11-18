@@ -15,7 +15,7 @@ import java.util.UUID
 class AllowedUserJpaEntity(
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)
-    val id: UUID = UUID.randomUUID(),
+    val id: UUID? = null,
 
     @Column(unique = true, nullable = false, length = 255)
     val email: String,
@@ -27,7 +27,7 @@ class AllowedUserJpaEntity(
     val createdAt: OffsetDateTime = OffsetDateTime.now()
 ) {
     fun toDomain(): AllowedUser = AllowedUser(
-        id = id,
+        id = id!!,
         email = email,
         name = name,
         createdAt = createdAt
