@@ -18,4 +18,8 @@ class AllowedUserRepositoryAdapter(
     override fun existsByEmail(email: String): Boolean {
         return jpaRepository.existsByEmail(email)
     }
+
+    override fun count(): Long? {
+        return jpaRepository.count()
+    }
 }

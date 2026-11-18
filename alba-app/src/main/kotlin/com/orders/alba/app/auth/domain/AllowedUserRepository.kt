@@ -5,4 +5,5 @@ import java.util.UUID
 interface AllowedUserRepository {
     fun findByEmail(email: String): AllowedUser?
     fun existsByEmail(email: String): Boolean
+    fun count(): Long?
 }

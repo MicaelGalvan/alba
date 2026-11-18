@@ -9,6 +9,12 @@ class WhitelistValidator(
 ) {
 
     fun isAllowed(email: String): Boolean {
-        return allowedUserRepository.existsByEmail(email.lowercase())
+        val normalizedEmail = email.lowercase()
+        // If no users are configured in the whitelist, allow everyone
+        val totalUsers = allowedUserRepository.count()?.toInt() ?: 0
+        if (totalUsers == 0) {
+            return true
+        }
+        return allowedUserRepository.existsByEmail(normalizedEmail)
     }
 }
