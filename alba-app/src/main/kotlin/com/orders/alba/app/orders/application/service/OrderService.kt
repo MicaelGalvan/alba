@@ -35,6 +35,18 @@ class OrderService(
 ) {
 
     private val log = LoggerFactory.getLogger(OrderService::class.java)
+    private companion object {
+        const val DEFAULT_DELIVERY_LOCATION = "San Francisco, Córdoba, Argentina"
+
+        fun resolveDeliveryAddress(input: String?): String {
+            val trimmed = input?.trim()
+            return if (trimmed.isNullOrEmpty()) {
+                DEFAULT_DELIVERY_LOCATION
+            } else {
+                "$trimmed, $DEFAULT_DELIVERY_LOCATION"
+            }
+        }
+    }
 
     private fun resolveCustomer(name: String): Client {
         val trimmed = name.trim()
@@ -75,6 +87,7 @@ class OrderService(
         }
         val paymentStatus = calculatePaymentStatus(request.totalAmount, request.depositAmount)
         val customer = resolveCustomer(request.customerName)
+        val deliveryAddress = resolveDeliveryAddress(request.deliveryAddress)
         val order = Order(
             id = OrderId.generate(),
             customerId = customer.id.value,
@@ -83,7 +96,7 @@ class OrderService(
             description = request.description?.trim(),
             deliveryAt = request.deliveryAt,
             deliveryType = request.deliveryType,
-            deliveryAddress = request.deliveryAddress?.trim(),
+            deliveryAddress = deliveryAddress,
             totalAmount = request.totalAmount,
             depositAmount = request.depositAmount,
             paymentStatus = paymentStatus,
@@ -123,6 +136,7 @@ class OrderService(
         // Default delivery date: now (current local time) if not provided
         val now = OffsetDateTime.now()
         val deliveryAt = request.deliveryAt ?: now
+        val quickDeliveryAddress = resolveDeliveryAddress(request.deliveryAddress)
         val order = Order(
             id = OrderId.generate(),
             customerId = customer.id.value,
@@ -131,7 +145,7 @@ class OrderService(
             description = null,
             deliveryAt = deliveryAt,
             deliveryType = request.deliveryType ?: DeliveryType.NO_DELIVERY,
-            deliveryAddress = request.deliveryAddress?.trim(),
+            deliveryAddress = quickDeliveryAddress,
             totalAmount = totalAmount,
             depositAmount = depositAmount,
             paymentStatus = paymentStatus,
@@ -200,13 +214,14 @@ class OrderService(
             throw BusinessException("Cannot update a cancelled order", "ORDER_CANCELLED")
         }
         val paymentStatus = calculatePaymentStatus(request.totalAmount, request.depositAmount)
+        val updatedAddress = resolveDeliveryAddress(request.deliveryAddress)
         val updated = existing.copy(
             customerName = request.customerName.trim(),
             title = request.title.trim(),
             description = request.description?.trim(),
             deliveryAt = request.deliveryAt,
             deliveryType = request.deliveryType,
-            deliveryAddress = request.deliveryAddress?.trim(),
+            deliveryAddress = updatedAddress,
             totalAmount = request.totalAmount,
             depositAmount = request.depositAmount,
             paymentStatus = paymentStatus,

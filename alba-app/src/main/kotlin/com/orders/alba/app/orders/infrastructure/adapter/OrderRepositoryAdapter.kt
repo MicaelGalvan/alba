@@ -72,23 +72,45 @@ class OrderRepositoryAdapter(
     }
 
     override fun save(order: Order): Order {
-        val entity = OrderJpaEntity(
-            id = UUID.fromString(order.id.value),
-            customerId = UUID.fromString(order.customerId),
-            customerName = order.customerName,
-            title = order.title,
-            description = order.description,
-            deliveryAt = order.deliveryAt,
-            deliveryType = order.deliveryType,
-            deliveryAddress = order.deliveryAddress,
-            totalAmount = order.totalAmount,
-            depositAmount = order.depositAmount,
-            paymentStatus = order.paymentStatus,
-            status = order.status,
-            productionReminder = order.productionReminder,
-            createdAt = order.createdAt,
-            updatedAt = order.updatedAt
-        )
+        val uuid = UUID.fromString(order.id.value)
+        val existing = jpaRepository.findById(uuid).orElse(null)
+        val entity = if (existing != null) {
+            // Update existing entity to preserve @version for optimistic locking
+            existing.apply {
+                customerId = UUID.fromString(order.customerId)
+                customerName = order.customerName
+                title = order.title
+                description = order.description
+                deliveryAt = order.deliveryAt
+                deliveryType = order.deliveryType
+                deliveryAddress = order.deliveryAddress
+                totalAmount = order.totalAmount
+                depositAmount = order.depositAmount
+                paymentStatus = order.paymentStatus
+                status = order.status
+                productionReminder = order.productionReminder
+                updatedAt = order.updatedAt
+            }
+        } else {
+            // New entity
+            OrderJpaEntity(
+                id = uuid,
+                customerId = UUID.fromString(order.customerId),
+                customerName = order.customerName,
+                title = order.title,
+                description = order.description,
+                deliveryAt = order.deliveryAt,
+                deliveryType = order.deliveryType,
+                deliveryAddress = order.deliveryAddress,
+                totalAmount = order.totalAmount,
+                depositAmount = order.depositAmount,
+                paymentStatus = order.paymentStatus,
+                status = order.status,
+                productionReminder = order.productionReminder,
+                createdAt = order.createdAt,
+                updatedAt = order.updatedAt
+            )
+        }
         val saved = jpaRepository.save(entity)
         return saved.toDomain()
     }
