@@ -6,6 +6,8 @@ import { Settings } from './pages/Settings'
 import { Clients } from './pages/Clients'
 import { ClientSummary } from './pages/ClientSummary'
 import { useAuth } from './contexts/AuthContext'
+import ProtectedRoute from './components/ProtectedRoute'
+import LoginPage from './pages/LoginPage'
 import { Calendar, Package, Settings as SettingsIcon, Users, TrendingUp, LogIn, LogOut } from 'lucide-react'
 import { colors } from './lib/colors'
 
@@ -125,7 +127,7 @@ function Navbar() {
 }
 
 function App() {
-  const { isLoading } = useAuth()
+  const { isLoading, user } = useAuth()
 
   if (isLoading) {
     return (
@@ -135,19 +137,58 @@ function App() {
     )
   }
 
+  // Si no está logueado, mostrar solo la página de login sin navbar
+  if (!user) {
+    return (
+      <Routes>
+        <Route path="/login" element={<LoginPage />} />
+        <Route path="*" element={<Navigate to="/login" replace />} />
+      </Routes>
+    )
+  }
+
   return (
     <div className="min-h-screen bg-background">
       <Navbar />
       <main className="px-4 sm:px-6 lg:px-8 py-4 pb-20 sm:pb-6">
         <Routes>
           <Route path="/" element={<Navigate to="/orders" replace />} />
-          <Route path="/calendar" element={<CalendarPage />} />
-          <Route path="/orders" element={<OrdersList />} />
-          <Route path="/orders/new" element={<OrderForm />} />
-          <Route path="/orders/:id/edit" element={<OrderForm />} />
-          <Route path="/clients" element={<Clients />} />
-          <Route path="/clients/ranking" element={<ClientSummary />} />
-          <Route path="/settings" element={<Settings />} />
+          <Route path="/login" element={<Navigate to="/orders" replace />} />
+          <Route path="/calendar" element={
+            <ProtectedRoute>
+              <CalendarPage />
+            </ProtectedRoute>
+          } />
+          <Route path="/orders" element={
+            <ProtectedRoute>
+              <OrdersList />
+            </ProtectedRoute>
+          } />
+          <Route path="/orders/new" element={
+            <ProtectedRoute>
+              <OrderForm />
+            </ProtectedRoute>
+          } />
+          <Route path="/orders/:id/edit" element={
+            <ProtectedRoute>
+              <OrderForm />
+            </ProtectedRoute>
+          } />
+          <Route path="/clients" element={
+            <ProtectedRoute>
+              <Clients />
+            </ProtectedRoute>
+          } />
+          <Route path="/clients/ranking" element={
+            <ProtectedRoute>
+              <ClientSummary />
+            </ProtectedRoute>
+          } />
+          <Route path="/settings" element={
+            <ProtectedRoute>
+              <Settings />
+            </ProtectedRoute>
+          } />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </main>
