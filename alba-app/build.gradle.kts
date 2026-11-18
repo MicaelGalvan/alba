@@ -40,11 +40,3 @@ tasks.withType<Jar> {
 	// Excluir archivos innecesarios del JAR
 	exclude("META-INF/*.SF", "META-INF/*.DSA", "META-INF/*.RSA")
 }
-
-tasks.withType<org.springframework.boot.gradle.tasks.bundling.BootJar> {
-	// Optimizar el JAR de Spring Boot para memoria reducida
-	launchScript()
-	
-	// Excluir recursos innecesarios
-	exclude("META-INF/*.SF", "META-INF/*.DSA", "META-INF/*.RSA")
-}
