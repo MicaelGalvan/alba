@@ -112,7 +112,7 @@ export function QuickOrderForm({ onCreated }: QuickOrderFormProps) {
 
       const order = await createQuickOrder({
         title: title.trim(),
-        customerName: customerName.trim() || null,
+        customerName: customerName.trim() || undefined,
         deliveryAt,
         totalAmount: parseFloat(totalAmount) || 0,
         depositAmount: parseFloat(depositAmount) || 0,
